@@ -400,8 +400,8 @@ void main() {
     expectWalletValue(tester, 'belajar-coins', '40');
     expectWalletValue(tester, 'belajar-lives', '1');
 
-    await tester.tap(find.text('SIMULASI PRAKTIK'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bab-board-1')));
+    await pumpHomeFrames(tester);
     await storage.tambahNyawa(2);
     await storage.tambahKoin(5);
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
@@ -518,7 +518,31 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('badge-card-1')));
     await tester.pumpAndSettle();
+    expect(find.text('SELAMAT!'), findsOneWidget);
     expect(find.text('Penghargaan Pulau 1'), findsOneWidget);
+    final trophy = tester.widget<Image>(
+      find.descendant(
+        of: find.byKey(const ValueKey('badge-detail-trophy')),
+        matching: find.byType(Image),
+      ),
+    );
+    expect((trophy.image as AssetImage).assetName,
+        'assets/images/icon_trophy.png');
+    final detailDialog = find.byKey(const ValueKey('badge-detail-dialog'));
+    expect(
+      find.descendant(
+        of: detailDialog,
+        matching: find.text(BankSoal.badgeName(1).replaceAll('\n', ' ')),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: detailDialog,
+        matching: find.textContaining('Diraih setelah menamatkan'),
+      ),
+      findsNothing,
+    );
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
 
@@ -560,5 +584,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Penghargaan Pulau 5'), findsOneWidget);
     expect(find.text('Penghargaan Pulau 6'), findsNothing);
+    expect(find.text('SELAMAT!'), findsOneWidget);
+  });
+
+  testWidgets('badge detail fits compact landscape without bottom overflow',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(640, 360));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(640, 360);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({});
+    await storage.setLencana([true, false, false, false, false, false]);
+    await tester.pumpWidget(const MaterialApp(home: LencanaScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('badge-card-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('SELAMAT!'), findsOneWidget);
+    expect(find.text('Penghargaan Pulau 1'), findsOneWidget);
+    expect(find.text('Tutup'), findsOneWidget);
+    final dialogRect = tester.getRect(
+      find.byKey(const ValueKey('badge-detail-dialog')),
+    );
+    final screenRect = tester.getRect(find.byType(Scaffold));
+    expect(dialogRect.top, greaterThanOrEqualTo(screenRect.top));
+    expect(dialogRect.bottom, lessThanOrEqualTo(screenRect.bottom));
+    expect(
+      tester.getSize(find.byKey(const ValueKey('badge-detail-trophy'))).height,
+      lessThanOrEqualTo(84),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('badge-detail-dialog')), findsNothing);
   });
 }

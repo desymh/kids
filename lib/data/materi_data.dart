@@ -180,31 +180,122 @@ class MateriData {
               'judulPoin': '1. Niat di Dalam Hati',
               'isiPenjelasan':
                   'Menyengaja berwudhu karena Allah SWT tepat bersamaan saat pertama kali air membasuh kulit wajah.',
+              'gambarGerakan': 'assets/images/wudhu_1_niat.png',
             },
             {
               'judulPoin': '2. Membasuh Seluruh Wajah',
               'isiPenjelasan':
                   'Membasuh seluruh permukaan wajah dari batas tumbuh rambut kepala hingga bawah dagu, dan dari telinga kanan ke telinga kiri.',
+              'gambarGerakan': 'assets/images/wudhu_5_muka.png',
             },
             {
               'judulPoin': '3. Membasuh Kedua Tangan sampai Siku',
               'isiPenjelasan':
                   'Membasuh kedua tangan dari ujung jari hingga melewati kedua siku secara merata tanpa penghalang di kulit/kuku.',
+              'gambarGerakan': 'assets/images/wudhu_6_tangan.png',
             },
             {
               'judulPoin': '4. Mengusap Sebagian Kepala',
               'isiPenjelasan':
                   'Mengusapkan tangan yang basah ke sebagian kulit kepala atau rambut di batas kepala.',
+              'gambarGerakan': 'assets/images/wudhu_7_kepala.png',
             },
             {
               'judulPoin': '5. Membasuh Kedua Kaki sampai Mata Kaki',
               'isiPenjelasan':
                   'Membasuh kedua telapak kaki beserta sela jari hingga melewati kedua mata kaki secara merata.',
+              'gambarGerakan': 'assets/images/wudhu_9_kaki.png',
             },
             {
               'judulPoin': '6. Tertib (Berurutan)',
               'isiPenjelasan':
                   'Melakukan seluruh rukun wudhu secara berurutan dari nomor 1 sampai 5 tanpa boleh dibolak-balik atau dilompati.',
+              'galeriGerakan': [
+                'assets/images/wudhu_1_niat.png',
+                'assets/images/wudhu_5_muka.png',
+                'assets/images/wudhu_6_tangan.png',
+                'assets/images/wudhu_7_kepala.png',
+                'assets/images/wudhu_9_kaki.png',
+              ],
+            },
+          ],
+        },
+        {
+          'judulKartu': 'Tata Cara Wudhu & Gerakannya',
+          'teksArab':
+              'نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْاَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى',
+          'teksLatin':
+              "Nawaitul wudhuu'a liraf'il hadatsil ashghari fardhan lillaahi ta'aalaa.",
+          'arti':
+              "Saya niat berwudhu untuk menghilangkan hadas kecil fardhu karena Allah Ta'ala.",
+          'poinPenjelasan': [
+            {
+              'judulPoin': 'Niat di Dalam Hati',
+              'isiPenjelasan':
+                  'Berniat di dalam hati karena Allah SWT ketika air pertama kali membasuh wajah.',
+              'gambarGerakan': 'assets/images/wudhu_1_niat.png',
+              'jenisGerakan': 'Wajib',
+              'bacaanArab':
+                  'نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْاَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى',
+              'artiBacaan':
+                  "Saya niat berwudhu untuk menghilangkan hadas kecil fardhu karena Allah Ta'ala.",
+              'keteranganBacaan': 'Niat cukup di dalam hati.',
+            },
+            {
+              'judulPoin': 'Membasuh Telapak Tangan',
+              'isiPenjelasan':
+                  'Membasuh kedua telapak tangan hingga bersih sebelum membasuh wajah.',
+              'gambarGerakan': 'assets/images/wudhu_2_telapak_tangan.png',
+              'jenisGerakan': 'Sunnah',
+            },
+            {
+              'judulPoin': 'Berkumur',
+              'isiPenjelasan':
+                  'Berkumur tiga kali dengan air secukupnya. Berkumur tidak wajib ketika sedang berpuasa.',
+              'gambarGerakan': 'assets/images/wudhu_3_kumur.png',
+              'jenisGerakan': 'Sunnah',
+            },
+            {
+              'judulPoin': 'Membersihkan Hidung',
+              'isiPenjelasan':
+                  'Menghirup air ke hidung lalu mengeluarkannya tiga kali dengan lembut.',
+              'gambarGerakan': 'assets/images/wudhu_4_hidung.png',
+              'jenisGerakan': 'Sunnah',
+            },
+            {
+              'judulPoin': 'Membasuh Wajah',
+              'isiPenjelasan':
+                  'Membasuh seluruh wajah dari batas rambut kepala hingga bawah dagu, serta dari telinga kanan ke telinga kiri.',
+              'gambarGerakan': 'assets/images/wudhu_5_muka.png',
+              'jenisGerakan': 'Wajib',
+            },
+            {
+              'judulPoin': 'Membasuh Tangan sampai Siku',
+              'isiPenjelasan':
+                  'Membasuh tangan kanan lalu kiri dari ujung jari hingga melewati kedua siku.',
+              'gambarGerakan': 'assets/images/wudhu_6_tangan.png',
+              'jenisGerakan': 'Wajib',
+            },
+            {
+              'judulPoin': 'Mengusap Sebagian Kepala',
+              'isiPenjelasan':
+                  'Mengusap sebagian kepala dengan tangan basah, dimulai dari depan ke belakang.',
+              'gambarGerakan': 'assets/images/wudhu_7_kepala.png',
+              'jenisGerakan': 'Wajib',
+            },
+            {
+              'judulPoin': 'Mengusap Kedua Telinga',
+              'isiPenjelasan':
+                  'Mengusap kedua telinga dengan jari-jari tangan yang basah.',
+              'gambarGerakan': 'assets/images/wudhu_8_telinga.png',
+              'jenisGerakan': 'Wajib',
+            },
+            {
+              'judulPoin': 'Membasuh Kaki sampai Mata Kaki',
+              'isiPenjelasan':
+                  'Membasuh kedua kaki dari ujung jari sampai melewati mata kaki dan sela-selanya, lalu pastikan seluruh urutan dilakukan dengan tertib.',
+              'gambarGerakan': 'assets/images/wudhu_9_kaki.png',
+              'jenisGerakan': 'Wajib',
             },
           ],
         },
@@ -286,27 +377,82 @@ class MateriData {
             {
               'judulPoin': 'Niat, Takbiratul Ihram & Berdiri Tegak',
               'isiPenjelasan':
-                  'Berniat di dalam hati bersamaan mengucapkan Allahu Akbar sambil mengangkat kedua tangan dan berdiri tegak bagi yang mampu.',
+                  'Berniat di dalam hati, mengucapkan Allahu Akbar, lalu mengangkat kedua tangan dan berdiri tegak bagi yang mampu.',
+              'gambarGerakan': 'assets/images/shalat_1_takbir.png',
+              'bacaanArab': 'اللَّهُ أَكْبَرُ',
+              'artiBacaan': 'Allah Maha Besar.',
+              'keteranganBacaan':
+                  'Dibaca satu kali sambil mengangkat kedua tangan.',
             },
             {
-              'judulPoin': 'Membaca Surat Al-Fatihah',
+              'judulPoin': 'Sedekap & Membaca Surat Al-Fatihah',
               'isiPenjelasan':
-                  'Wajib membaca Surat Al-Fatihah lengkap dengan Bismillah di setiap rakaat shalat.',
+                  'Berdiri tegak dengan sedekap, lalu membaca Surat Al-Fatihah lengkap di setiap rakaat.',
+              'gambarGerakan': 'assets/images/shalat_2_sedekap.png',
+              'bacaanArab':
+                  'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ الرَّحْمَنِ الرَّحِيمِ مَالِكِ يَوْمِ الدِّينِ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ',
+              'artiBacaan':
+                  'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang. Segala puji bagi Allah, Tuhan seluruh alam. Tunjukkanlah kami jalan yang lurus.',
+              'keteranganBacaan': 'Dibaca lengkap di setiap rakaat.',
             },
             {
-              'judulPoin': "Rukuk & I'tidal dengan Thuma'ninah",
+              'judulPoin': 'Rukuk dengan Thuma’ninah',
               'isiPenjelasan':
-                  'Membungkukkan badan hingga punggung rata dan tangan memegang lutut dengan tenang sejenak, lalu bangun berdiri tegak kembali.',
+                  'Membungkukkan badan hingga punggung rata dan tangan memegang lutut dengan tenang sejenak.',
+              'gambarGerakan': 'assets/images/shalat_3_rukuk.png',
+              'bacaanArab': 'سُبْحَانَ رَبِّيَ الْعَظِيمِ وَبِحَمْدِهِ',
+              'artiBacaan': 'Maha Suci Tuhanku Yang Maha Agung dan segala puji bagi-Nya.',
+              'keteranganBacaan': 'Dibaca tiga kali.',
             },
             {
-              'judulPoin': 'Sujud Dua Kali & Duduk Antara Dua Sujud',
+              'judulPoin': 'I’tidal (Berdiri Tegak Kembali)',
               'isiPenjelasan':
-                  'Meletakkan 7 anggota sujud ke lantai dengan tenang, duduk di antara dua sujud, lalu sujud kedua.',
+                  'Bangun dari rukuk ke posisi berdiri tegak sambil membaca bacaan i’tidal dengan tenang.',
+              'gambarGerakan': 'assets/images/shalat_4_itidal.png',
+              'bacaanArab': 'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ رَبَّنَا وَلَكَ الْحَمْدُ',
+              'artiBacaan':
+                  'Allah mendengar orang yang memuji-Nya. Ya Tuhan kami, bagi-Mu segala puji.',
+              'keteranganBacaan': 'Dibaca satu kali.',
             },
             {
-              'judulPoin': 'Tahiyat Akhir, Shalawat & Salam',
+              'judulPoin': 'Sujud Pertama & Kedua',
               'isiPenjelasan':
-                  'Duduk tawarruk di rakaat terakhir, membaca Tasyahud Akhir, shalawat Nabi, menoleh kanan mengucapkan salam pertama, serta tertib berurutan.',
+                  'Meletakkan tujuh anggota sujud ke lantai dengan tenang, membaca bacaan sujud, lalu bangkit.',
+              'gambarGerakan': 'assets/images/shalat_5_sujud.png',
+              'bacaanArab': 'سُبْحَانَ رَبِّيَ الْأَعْلَى وَبِحَمْدِهِ',
+              'artiBacaan': 'Maha Suci Tuhanku Yang Maha Tinggi dan segala puji bagi-Nya.',
+              'keteranganBacaan': 'Dibaca tiga kali pada setiap sujud.',
+            },
+            {
+              'judulPoin': 'Duduk Antara Dua Sujud',
+              'isiPenjelasan':
+                  'Duduk di antara dua sujud dengan tenang dan membaca doa, kemudian melakukan sujud kedua.',
+              'gambarGerakan': 'assets/images/shalat_6_duduk_sujud.png',
+              'bacaanArab':
+                  'رَبِّ اغْفِرْ لِي وَارْحَمْنِي وَاجْبُرْنِي وَارْفَعْنِي وَارْزُقْنِي وَاهْدِنِي وَعَافِنِي وَاعْفُ عَنِّي',
+              'artiBacaan':
+                  'Ya Tuhanku, ampunilah aku, rahmatilah aku, perbaiki aku, angkat derajatku, berilah rezeki, berilah petunjuk, sehatkan aku, dan maafkan aku.',
+              'keteranganBacaan': 'Dibaca saat duduk di antara dua sujud.',
+            },
+            {
+              'judulPoin': 'Tahiyat Akhir & Shalawat',
+              'isiPenjelasan':
+                  'Duduk tawarruk di rakaat terakhir, membaca tahiyat akhir, shalawat, lalu bersaksi bahwa hanya Allah Tuhan.',
+              'gambarGerakan': 'assets/images/shalat_7_tahiyat.png',
+              'bacaanArab':
+                  'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ، وَأَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ. اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.',
+              'artiBacaan':
+                  'Segala penghormatan bagi Allah. Keselamatan, rahmat, dan keberkahan bagi Nabi Muhammad. Ya Allah, limpahkan shalawat kepada Nabi Muhammad dan keluarganya.',
+              'keteranganBacaan': 'Dibaca pada rakaat terakhir.',
+            },
+            {
+              'judulPoin': 'Salam',
+              'isiPenjelasan':
+                  'Menoleh ke kanan mengucapkan salam pertama, lalu menoleh ke kiri mengucapkan salam kedua.',
+              'gambarGerakan': 'assets/images/shalat_8_salam.png',
+              'bacaanArab': 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ',
+              'artiBacaan': 'Semoga keselamatan, rahmat Allah, dan keberkahan tercurah kepadamu.',
+              'keteranganBacaan': 'Dibaca ke kanan dan ke kiri.',
             },
           ],
         },
@@ -690,7 +836,11 @@ class MateriData {
         final isi = rawPoint['isiPenjelasan']?.toString().trim() ?? '';
         if (judul.isEmpty || isi.isEmpty) continue;
 
-        points.add({'judulPoin': judul, 'isiPenjelasan': isi});
+        points.add({
+          ...Map<String, dynamic>.from(rawPoint),
+          'judulPoin': judul,
+          'isiPenjelasan': isi,
+        });
       }
     }
 

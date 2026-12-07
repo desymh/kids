@@ -86,9 +86,9 @@ class _StageCard extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.grey[200]!.withOpacity(0.9),
+          color: Colors.grey[200]!.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.grey[300]!.withOpacity(0.8)),
+          border: Border.all(color: Colors.grey[300]!.withValues(alpha: 0.8)),
         ),
         child: Row(
           children: [
@@ -132,14 +132,14 @@ class _StageCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
             color: data.completed
-                ? Colors.teal[500]!.withOpacity(0.8)
+                ? Colors.teal[500]!.withValues(alpha: 0.8)
                 : (data.active
-                    ? Colors.amber[700]!.withOpacity(0.6)
+                    ? Colors.amber[700]!.withValues(alpha: 0.6)
                     : Colors.transparent),
             width: 2),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2))
         ],
@@ -200,7 +200,7 @@ class _StageCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                              color: data.difficultyColor.withOpacity(0.1),
+                              color: data.difficultyColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(999)),
                           child: Text(data.difficulty,
                               style: TextStyle(

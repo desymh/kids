@@ -367,31 +367,39 @@ class _PetaScreenState extends State<PetaScreen> {
                         ),
                       ),
                     Positioned(
-                      left: -islandSize * 0.04,
-                      right: -islandSize * 0.04,
+                      left: 0,
+                      right: 0,
                       bottom: islandSize * 0.035,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: islandSize * 0.035,
-                          vertical: islandSize * 0.022,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.94),
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(
-                            color: Colors.teal.withValues(alpha: 0.22),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: islandSize * 0.92,
                           ),
-                        ),
-                        child: Text(
-                          'Pulau ${ProgressionFSM.displayIslandNumber(island.no)}: ${island.nama}',
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: math.min(13, islandSize * 0.072),
-                            height: 1.05,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.teal[900],
+                          child: Container(
+                            key: ValueKey('peta-pulau-${island.no}-label-card'),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: islandSize * 0.035,
+                              vertical: islandSize * 0.022,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.94),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: Colors.teal.withValues(alpha: 0.22),
+                              ),
+                            ),
+                            child: Text(
+                              'Pulau ${ProgressionFSM.displayIslandNumber(island.no)}: ${island.nama}',
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: math.min(13, islandSize * 0.072),
+                                height: 1.05,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.teal[900],
+                              ),
+                            ),
                           ),
                         ),
                       ),

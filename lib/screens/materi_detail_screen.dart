@@ -77,8 +77,8 @@ class _MateriDetailScreenState extends State<MateriDetailScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
-                      BoxShadow(color: const Color(0xFF149E53).withOpacity(0.08), blurRadius: 25, offset: const Offset(0, 10)),
-                      BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
+                      BoxShadow(color: const Color(0xFF149E53).withValues(alpha: 0.08), blurRadius: 25, offset: const Offset(0, 10)),
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4)),
                     ],
                   ),
                   child: Column(
@@ -121,7 +121,7 @@ class _MateriDetailScreenState extends State<MateriDetailScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                             elevation: 4,
-                            shadowColor: const Color(0xFF149E53).withOpacity(0.25),
+                            shadowColor: const Color(0xFF149E53).withValues(alpha: 0.25),
                           ),
                         ),
                       ),
@@ -153,7 +153,7 @@ class _MateriDetailScreenState extends State<MateriDetailScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                         elevation: 4,
-                        shadowColor: const Color(0xFF149E53).withOpacity(0.25),
+                        shadowColor: const Color(0xFF149E53).withValues(alpha: 0.25),
                       ),
                       child: const Text('Selanjutnya', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),

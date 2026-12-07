@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../core/storage_service.dart';
 import '../data/materi_data.dart';
 import 'belajar_detail_screen.dart';
-import 'simulasi_screen.dart';
 import 'toko_screen.dart';
 
 const _boardAspectRatio = 1.12;
@@ -61,14 +60,6 @@ class _BelajarScreenState extends State<BelajarScreen> {
     if (mounted) await _loadStatus();
   }
 
-  Future<void> _openSimulation() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SimulasiScreen()),
-    );
-    if (mounted) await _loadStatus();
-  }
-
   @override
   Widget build(BuildContext context) {
     return _LearningScaffold(
@@ -112,11 +103,6 @@ class _BelajarScreenState extends State<BelajarScreen> {
                 );
               },
             ),
-          ),
-          Positioned(
-            left: 20,
-            bottom: 12,
-            child: _SimulasiButton(onTap: _openSimulation),
           ),
         ],
       ),
@@ -614,56 +600,6 @@ class _BoardTileState extends State<_BoardTile>
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SimulasiButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _SimulasiButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 3,
-      shadowColor: const Color(0xFF245F50).withValues(alpha: 0.22),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        key: const ValueKey('menu-simulasi'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(
-                'assets/images/icon_wudhu_sholat_cropped.png',
-                width: 26,
-                height: 26,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'SIMULASI PRAKTIK',
-                style: TextStyle(
-                  color: Color(0xFF244B43),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(
-                Icons.play_circle_fill_rounded,
-                color: Color(0xFF2E8B70),
-                size: 20,
-              ),
-            ],
           ),
         ),
       ),

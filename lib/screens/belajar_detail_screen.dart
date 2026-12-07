@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 
 import '../core/storage_service.dart';
 import '../data/materi_data.dart';
 
-const _emerald = Color(0xFF149E53);
+const _emerald = Color(0xFF10B981);
+const _wood = Color(0xFFD97706);
 const _ink = Color(0xFF194D3B);
-const _cream = Color(0xFFFFFDF2);
+const _cream = Color(0xFFFFFDF5);
 const _pointColors = [
   Color(0xFFFFB86B),
   Color(0xFF6EC5F5),
@@ -34,12 +33,9 @@ class BelajarDetailScreen extends StatefulWidget {
 }
 
 class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
-  final FlutterTts _tts = FlutterTts();
   final StorageService _storage = StorageService();
-  int? _selectedPointIndex;
-  String _avatar = 'zaid';
-  bool _playing = false;
-  bool _ttsReady = true;
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
   bool _completing = false;
 
   List<Map<String, dynamic>> get _items =>
@@ -59,193 +55,59 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
     return item == null ? const [] : MateriData.getPoinPenjelasan(item);
   }
 
-  String get _matanSpeech {
-    final item = _item;
-    if (item == null) return '';
-    return [
-      item['teksLatin']?.toString() ?? '',
-      item['arti']?.toString() ?? '',
-    ].where((text) => text.trim().isNotEmpty).join('. ');
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadAvatar();
-    _configureTts();
-  }
-
-  Future<void> _loadAvatar() async {
-    final avatar = await _storage.getAvatar();
-    if (!mounted) return;
-    setState(() => _avatar = avatar);
-  }
-
-  Future<void> _configureTts() async {
-    try {
-      await _tts.setLanguage('id-ID');
-      await _tts.setSpeechRate(0.90);
-      await _tts.setPitch(1.0);
-      await _tts.awaitSpeakCompletion(true);
-      _tts.setStartHandler(() {
-        if (mounted) setState(() => _playing = true);
-      });
-      _tts.setCompletionHandler(() {
-        if (mounted) setState(() => _playing = false);
-      });
-      _tts.setCancelHandler(() {
-        if (mounted) setState(() => _playing = false);
-      });
-      _tts.setErrorHandler((dynamic message) {
-        if (!mounted) return;
-        setState(() {
-          _playing = false;
-          _ttsReady = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Suara belum tersedia: $message')),
-        );
-      });
-    } on PlatformException catch (error) {
-      if (!mounted) return;
-      setState(() => _ttsReady = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Suara belum tersedia: ${error.message}')),
-      );
-    } on MissingPluginException {
-      if (!mounted) return;
-      setState(() => _ttsReady = false);
-    }
-  }
+  int get _slideCount => 1 + _points.length;
 
   @override
   void dispose() {
-    _safeStopTts().ignore();
+    _pageController.dispose();
     super.dispose();
   }
 
-  Future<void> _completeChapter() async {
-    if (_completing || _item == null) return;
-    setState(() => _completing = true);
-    await _stopAudio();
-    final key = 'bab_${widget.bab['bab']}_selesai';
-    await _storage.setProgres(key, true);
-    await _storage.tambahNyawa(2);
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          '🎉 Alhamdulillah! +2 ❤️ Nyawa ditambahkan!',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: _emerald,
-          ),
-        ),
-        content: const Text(
-          'Alhamdulillah, materi bab ini sudah selesai dibaca.',
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Lanjut'),
-          ),
-        ],
-      ),
+  void _nextPage() {
+    if (_completing || _currentPage >= _slideCount - 1) return;
+    _pageController.nextPage(
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeInOutCubic,
     );
+  }
+
+  void _previousPage() {
+    if (_completing || _currentPage <= 0) return;
+    _pageController.previousPage(
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  Future<void> _completeMaterial() async {
+    if (_completing || _item == null || _currentPage != _slideCount - 1) {
+      return;
+    }
+
+    setState(() => _completing = true);
+    try {
+      final key = 'bab_${widget.bab['bab']}_selesai';
+      await _storage.setProgres(key, true);
+      await _storage.tambahNyawa(2);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _completing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Hadiah belum bisa disimpan. Coba lagi sebentar lagi.'),
+        ),
+      );
+      return;
+    }
+
     if (!mounted) return;
     Navigator.pop(context);
-  }
-
-  Future<void> _safeStopTts() async {
-    try {
-      await _tts.stop();
-    } on PlatformException {
-      // The visual explanation remains usable without a TTS engine.
-    } on MissingPluginException {
-      // TTS is optional on unsupported devices and test hosts.
-    }
-  }
-
-  Future<void> _stopAudio() async {
-    await _safeStopTts();
-    if (mounted) setState(() => _playing = false);
-  }
-
-  Future<void> _toggleAudio(String text) async {
-    if (text.trim().isEmpty) return;
-    if (_playing) {
-      await _stopAudio();
-      return;
-    }
-    if (!_ttsReady) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Suara belum tersedia di perangkat ini.')),
-      );
-      return;
-    }
-
-    try {
-      setState(() => _playing = true);
-      await _tts.speak(text);
-      if (mounted) setState(() => _playing = false);
-    } on PlatformException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _playing = false;
-        _ttsReady = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Suara belum tersedia: ${error.message}')),
-      );
-    } on MissingPluginException {
-      if (!mounted) return;
-      setState(() {
-        _playing = false;
-        _ttsReady = false;
-      });
-    }
-  }
-
-  void _selectPoint(int index) {
-    if (_selectedPointIndex == index) {
-      setState(() => _selectedPointIndex = null);
-      _stopAudio();
-      return;
-    }
-    _stopAudio();
-    setState(() => _selectedPointIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
     final item = _item;
     return Scaffold(
-      backgroundColor: const Color(0xFFDDF5E8),
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: _emerald),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          widget.bab['judul']?.toString() ?? 'Materi Belajar',
-          style: const TextStyle(
-            fontWeight: FontWeight.w900,
-            color: _ink,
-            fontSize: 16,
-          ),
-        ),
-        centerTitle: true,
-      ),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -253,130 +115,131 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
             'assets/images/bg_menu_utama.png',
             key: const ValueKey('materi-detail-background'),
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Image.asset(
-              'assets/images/bg_menu_utama.jpeg',
-              fit: BoxFit.cover,
-            ),
           ),
           SafeArea(
             child: item == null
                 ? const Center(child: Text('Materi belum tersedia.'))
                 : LayoutBuilder(
                     builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 640 &&
-                          constraints.maxWidth > constraints.maxHeight * 1.2;
+                      final compact = constraints.maxWidth < 640;
+                      final arrowSize = compact ? 44.0 : 62.0;
+                      final gap = compact ? 4.0 : 14.0;
+                      final boardPadding = compact ? 10.0 : 22.0;
+
                       return Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? 4 : 24,
+                            vertical: 4,
+                          ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1120),
-                            child: Container(
-                              key: const ValueKey('materi-detail-board'),
-                              padding: EdgeInsets.all(wide ? 20 : 14),
-                              decoration: BoxDecoration(
-                                color: _cream,
-                                borderRadius: BorderRadius.circular(28),
-                                border: Border.all(
-                                  color: const Color(0xFFD7B65B),
-                                  width: 2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF1D6657)
-                                        .withValues(alpha: 0.20),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 10),
+                            child: Row(
+                              children: [
+                                _ArrowButton(
+                                  key: const ValueKey(
+                                    'previous-material-button',
                                   ),
-                                ],
-                              ),
-                              child: wide
-                                  ? Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(
-                                          flex: 5,
-                                          child: _MatanPanel(
-                                            item: item,
-                                            playing: _playing,
-                                            onPlay: () =>
-                                                _toggleAudio(_matanSpeech),
+                                  icon: Icons.arrow_back_ios_new_rounded,
+                                  color: _emerald,
+                                  tooltip: 'Kartu sebelumnya',
+                                  enabled:
+                                      _currentPage > 0 && !_completing,
+                                  onTap: _previousPage,
+                                  size: arrowSize,
+                                ),
+                                SizedBox(width: gap),
+                                Expanded(
+                                  child: Container(
+                                    key: const ValueKey('materi-detail-board'),
+                                    margin: EdgeInsets.only(
+                                      bottom: compact ? 6 : 12,
+                                    ),
+                                    padding: EdgeInsets.all(boardPadding),
+                                    decoration: BoxDecoration(
+                                      color: _cream,
+                                      borderRadius: BorderRadius.circular(32),
+                                      border: Border.all(
+                                        color: _emerald,
+                                        width: 5,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF7A5A20)
+                                              .withValues(alpha: 0.30),
+                                          offset: Offset(
+                                            0,
+                                            compact ? 6 : 10,
                                           ),
+                                          blurRadius: 0,
                                         ),
-                                        const SizedBox(width: 20),
-                                        Expanded(
-                                          flex: 6,
-                                          child: _ExplanationPanel(
-                                            points: _points,
-                                            selectedPointIndex:
-                                                _selectedPointIndex,
-                                            avatar: _avatar,
-                                            playing: _playing,
-                                            completing: _completing,
-                                            onSelectPoint: _selectPoint,
-                                            onPlayExplanation: () {
-                                              final index = _selectedPointIndex;
-                                              if (index == null ||
-                                                  index >= _points.length) {
-                                                return;
-                                              }
-                                              _toggleAudio(
-                                                _points[index]['isiPenjelasan']
-                                                        ?.toString() ??
-                                                    '',
-                                              );
-                                            },
-                                            onCloseExplanation: () {
-                                              setState(
-                                                () =>
-                                                    _selectedPointIndex = null,
-                                              );
-                                              _stopAudio();
-                                            },
-                                            onComplete: _completeChapter,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Column(
-                                      children: [
-                                        _MatanPanel(
-                                          item: item,
-                                          playing: _playing,
-                                          onPlay: () =>
-                                              _toggleAudio(_matanSpeech),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        _ExplanationPanel(
-                                          points: _points,
-                                          selectedPointIndex:
-                                              _selectedPointIndex,
-                                          avatar: _avatar,
-                                          playing: _playing,
-                                          completing: _completing,
-                                          onSelectPoint: _selectPoint,
-                                          onPlayExplanation: () {
-                                            final index = _selectedPointIndex;
-                                            if (index == null ||
-                                                index >= _points.length) {
-                                              return;
-                                            }
-                                            _toggleAudio(
-                                              _points[index]['isiPenjelasan']
-                                                      ?.toString() ??
-                                                  '',
-                                            );
-                                          },
-                                          onCloseExplanation: () {
-                                            setState(
-                                              () => _selectedPointIndex = null,
-                                            );
-                                            _stopAudio();
-                                          },
-                                          onComplete: _completeChapter,
+                                        BoxShadow(
+                                          color: const Color(0xFF173F32)
+                                              .withValues(alpha: 0.20),
+                                          offset: Offset(0, 16),
+                                          blurRadius: 22,
                                         ),
                                       ],
                                     ),
+                                    child: Column(
+                                      children: [
+                                        Expanded(
+                                          child: PageView.builder(
+                                            key: const ValueKey(
+                                              'materi-page-view',
+                                            ),
+                                            controller: _pageController,
+                                            onPageChanged: (index) {
+                                              setState(() => _currentPage = index);
+                                            },
+                                            itemCount: _slideCount,
+                                            itemBuilder: (context, slideIndex) {
+                                              if (slideIndex == 0) {
+                                                return _IntroductionSlide(
+                                                  key: const ValueKey(
+                                                    'materi-intro-slide',
+                                                  ),
+                                                  item: item,
+                                                  compact: compact,
+                                                );
+                                              }
+                                              final pointIndex = slideIndex - 1;
+                                              return _PointSlide(
+                                                key: ValueKey(
+                                                  'materi-point-slide-$pointIndex',
+                                                ),
+                                                point: _points[pointIndex],
+                                                index: pointIndex,
+                                                compact: compact,
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                        if (_currentPage == _slideCount - 1) ...[
+                                          SizedBox(
+                                            height: compact ? 8 : 12,
+                                          ),
+                                          _BoardFooter(
+                                            completing: _completing,
+                                            onComplete: _completeMaterial,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: gap),
+                                _ArrowButton(
+                                  key: const ValueKey('next-material-button'),
+                                  icon: Icons.arrow_forward_ios_rounded,
+                                  color: _wood,
+                                  tooltip: 'Kartu berikutnya',
+                                  enabled: _currentPage < _slideCount - 1 &&
+                                      !_completing,
+                                  onTap: _nextPage,
+                                  size: arrowSize,
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -384,140 +247,22 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
                     },
                   ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MatanPanel extends StatelessWidget {
-  final Map<String, dynamic> item;
-  final bool playing;
-  final VoidCallback onPlay;
-
-  const _MatanPanel({
-    required this.item,
-    required this.playing,
-    required this.onPlay,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1FAF6),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFB8E6D0), width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            _materiDisplayTitle(item['judulKartu']?.toString() ?? 'Materi'),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDFF3E8),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: const Text(
-                'MATAN',
-                style: TextStyle(
+          Positioned(
+            top: 0,
+            left: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: _ArrowButton(
+                  key: const ValueKey('materi-detail-back-button'),
+                  icon: Icons.arrow_back_rounded,
                   color: _emerald,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
+                  tooltip: 'Kembali ke daftar materi',
+                  enabled: true,
+                  onTap: () => Navigator.pop(context),
+                  size: 44,
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFD8ECE2)),
-            ),
-            child: Text(
-              item['teksArab']?.toString() ?? '',
-              style: const TextStyle(
-                color: Color(0xFF173F32),
-                fontSize: 25,
-                fontWeight: FontWeight.w700,
-                height: 1.8,
-              ),
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _MatanSection(
-            label: 'Bacaan Latin',
-            text: item['teksLatin']?.toString() ?? '',
-            italic: true,
-          ),
-          const SizedBox(height: 10),
-          _MatanSection(
-            label: 'Arti',
-            text: item['arti']?.toString() ?? '',
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Flexible(
-                  child: Text(
-                    'Dengarkan bacaan',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      color: _emerald,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Tooltip(
-                  message: 'Speaker suara bacaan',
-                  child: Material(
-                    key: const ValueKey('matan-speaker-button'),
-                    color: _emerald,
-                    shape: const CircleBorder(),
-                    elevation: 3,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onPlay,
-                      child: SizedBox(
-                        width: 52,
-                        height: 52,
-                        child: Icon(
-                          playing
-                              ? Icons.stop_rounded
-                              : Icons.volume_up_rounded,
-                          color: Colors.white,
-                          size: 27,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ],
@@ -526,240 +271,99 @@ class _MatanPanel extends StatelessWidget {
   }
 }
 
-class _MatanSection extends StatelessWidget {
-  final String label;
-  final String text;
-  final bool italic;
-
-  const _MatanSection({
-    required this.label,
-    required this.text,
-    this.italic = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: _emerald,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          text,
-          style: TextStyle(
-            color: const Color(0xFF375A4D),
-            fontSize: 13,
-            height: 1.4,
-            fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ExplanationPanel extends StatelessWidget {
-  final List<Map<String, dynamic>> points;
-  final int? selectedPointIndex;
-  final String avatar;
-  final bool playing;
+class _BoardFooter extends StatelessWidget {
   final bool completing;
-  final ValueChanged<int> onSelectPoint;
-  final VoidCallback onPlayExplanation;
-  final VoidCallback onCloseExplanation;
   final VoidCallback onComplete;
 
-  const _ExplanationPanel({
-    required this.points,
-    required this.selectedPointIndex,
-    required this.avatar,
-    required this.playing,
+  const _BoardFooter({
     required this.completing,
-    required this.onSelectPoint,
-    required this.onPlayExplanation,
-    required this.onCloseExplanation,
     required this.onComplete,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE7D9A8), width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.touch_app_outlined, color: _emerald, size: 20),
-              SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Pilih poin untuk belajar',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
+    return SizedBox(
+      height: 52,
+      child: ElevatedButton(
+        key: const ValueKey('complete-material-button'),
+        onPressed: completing ? null : onComplete,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _emerald,
+          foregroundColor: Colors.white,
+          elevation: 5,
+          shadowColor: const Color(0xFF087A43),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
           ),
-          const SizedBox(height: 12),
-          if (points.isEmpty)
-            const _EmptyPointsCard()
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final buttonWidth = (constraints.maxWidth - 10) / 2;
-                return Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (var i = 0; i < points.length; i++)
-                      SizedBox(
-                        width: buttonWidth,
-                        child: _PointButton(
-                          index: i,
-                          title: _materiDisplayTitle(
-                            points[i]['judulPoin']?.toString() ??
-                                'Poin ${i + 1}',
-                          ),
-                          color: _pointColors[i % _pointColors.length],
-                          selected: selectedPointIndex == i,
-                          onTap: () => onSelectPoint(i),
-                        ),
+        ),
+        child: completing
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_rounded, size: 23),
+                  SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      'Selesai Belajar (+2 ❤️ Nyawa)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
                       ),
-                  ],
-                );
-              },
-            ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: selectedPointIndex == null
-                ? const SizedBox(width: double.infinity)
-                : _CharacterPanel(
-                    key: const ValueKey('character-panel'),
-                    avatar: avatar,
-                    point: points[selectedPointIndex!],
-                    playing: playing,
-                    onPlay: onPlayExplanation,
-                    onClose: onCloseExplanation,
+                    ),
                   ),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            key: const ValueKey('complete-material-button'),
-            onPressed: completing ? null : onComplete,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _emerald,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
+                ],
               ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.check_circle_outline_rounded, size: 21),
-                SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Selesai Belajar (+2 ❤️ Nyawa)',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _PointButton extends StatelessWidget {
-  final int index;
-  final String title;
+class _ArrowButton extends StatelessWidget {
+  final IconData icon;
   final Color color;
-  final bool selected;
+  final String tooltip;
+  final bool enabled;
   final VoidCallback onTap;
+  final double size;
 
-  const _PointButton({
-    required this.index,
-    required this.title,
+  const _ArrowButton({
+    super.key,
+    required this.icon,
     required this.color,
-    required this.selected,
+    required this.tooltip,
+    required this.enabled,
     required this.onTap,
+    required this.size,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? color : color.withValues(alpha: 0.24),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        key: ValueKey('point-button-$index'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          constraints: const BoxConstraints(minHeight: 62),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? _ink : color,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                child: Center(
-                  child: Text(
-                    '${index + 1}',
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 11,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Material(
+        color: enabled ? color : const Color(0xFF9CB7AA),
+        shape: const CircleBorder(),
+        elevation: enabled ? 8 : 0,
+        shadowColor: color.withValues(alpha: 0.55),
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: enabled ? onTap : null,
+          padding: EdgeInsets.zero,
+          icon: Icon(
+            icon,
+            color: Colors.white,
+            size: size * 0.42,
           ),
         ),
       ),
@@ -767,155 +371,194 @@ class _PointButton extends StatelessWidget {
   }
 }
 
-class _CharacterPanel extends StatelessWidget {
-  final String avatar;
-  final Map<String, dynamic> point;
-  final bool playing;
-  final VoidCallback onPlay;
-  final VoidCallback onClose;
+class _IntroductionSlide extends StatelessWidget {
+  final Map<String, dynamic> item;
+  final bool compact;
 
-  const _CharacterPanel({
+  const _IntroductionSlide({
     super.key,
-    required this.avatar,
-    required this.point,
-    required this.playing,
-    required this.onPlay,
-    required this.onClose,
+    required this.item,
+    required this.compact,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isAisyah = avatar == 'aisyah';
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4FBF7),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFB8E6D0), width: 1.5),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _emerald, width: 3),
+    final title = _materiDisplayTitle(item['judulKartu']?.toString() ?? 'Materi');
+    final arabic = item['teksArab']?.toString() ?? '';
+    final meaning = item['arti']?.toString() ?? '';
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth > 520 &&
+            constraints.maxWidth > constraints.maxHeight * 1.05;
+
+        if (!wide) {
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(compact ? 4 : 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SlideTitle(title: title, compact: compact),
+                SizedBox(height: compact ? 8 : 12),
+                _ArabicCard(text: arabic, compact: compact),
+                SizedBox(height: compact ? 8 : 12),
+                _InfoCard(
+                  label: 'Artinya',
+                  text: meaning,
+                  color: const Color(0xFF62D2A2),
+                  compact: compact,
                 ),
-                child: ClipOval(
-                  child: Image.asset(
-                    isAisyah
-                        ? 'assets/images/avatar_aisyah.png'
-                        : 'assets/images/avatar_zaid.png',
-                    key: ValueKey('guide-avatar-$avatar'),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isAisyah ? 'Aisyah' : 'Zaid',
-                style: const TextStyle(
-                  color: _emerald,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE6F5EE),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SlideTitle(title: title, compact: false),
+            const SizedBox(height: 10),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _materiDisplayTitle(
-                            point['judulPoin']?.toString() ?? 'Penjelasan',
-                          ),
-                          style: const TextStyle(
-                            color: _ink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            height: 1.25,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        key: const ValueKey('close-character-panel'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 28,
-                          height: 28,
-                        ),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: Color(0xFF527264),
-                        ),
-                        onPressed: onClose,
-                      ),
-                    ],
+                  Expanded(
+                    flex: 5,
+                    child: _ArabicCard(text: arabic, compact: false),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    point['isiPenjelasan']?.toString() ?? '',
-                    style: const TextStyle(
-                      color: Color(0xFF375A4D),
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: ElevatedButton.icon(
-                      key: const ValueKey('tts-speaker-button'),
-                      onPressed: onPlay,
-                      icon: Icon(
-                        playing ? Icons.stop_rounded : Icons.volume_up_rounded,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                      label: Text(
-                        playing ? 'Hentikan' : 'Dengarkan',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _emerald,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
-                        ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 4,
+                    child: SingleChildScrollView(
+                      child: _InfoCard(
+                        label: 'Artinya',
+                        text: meaning,
+                        color: const Color(0xFF62D2A2),
+                        compact: false,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SlideTitle extends StatelessWidget {
+  final String title;
+  final bool compact;
+
+  const _SlideTitle({required this.title, required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: _ink,
+        fontSize: compact ? 16 : 22,
+        fontWeight: FontWeight.w900,
+        height: 1.15,
+      ),
+    );
+  }
+}
+
+class _ArabicCard extends StatelessWidget {
+  final String text;
+  final bool compact;
+
+  const _ArabicCard({required this.text, required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(compact ? 14 : 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFFCDEBDD),
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF194D3B).withValues(alpha: 0.08),
+            offset: const Offset(0, 5),
+            blurRadius: 12,
+          ),
+        ],
+      ),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              color: const Color(0xFF173F32),
+              fontSize: compact ? 23 : 30,
+              fontWeight: FontWeight.w700,
+              height: 1.85,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final String label;
+  final String text;
+  final Color color;
+  final bool compact;
+
+  const _InfoCard({
+    required this.label,
+    required this.text,
+    required this.color,
+    required this.compact,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(compact ? 12 : 15),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.55), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: _ink,
+              fontSize: compact ? 10 : 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.3,
+            ),
+          ),
+          SizedBox(height: compact ? 4 : 6),
+          Text(
+            text,
+            style: TextStyle(
+              color: const Color(0xFF375A4D),
+              fontSize: compact ? 13 : 16,
+              height: 1.35,
+            ),
           ),
         ],
       ),
@@ -923,20 +566,300 @@ class _CharacterPanel extends StatelessWidget {
   }
 }
 
-class _EmptyPointsCard extends StatelessWidget {
-  const _EmptyPointsCard();
+class _PointSlide extends StatelessWidget {
+  final Map<String, dynamic> point;
+  final int index;
+  final bool compact;
+
+  const _PointSlide({
+    super.key,
+    required this.point,
+    required this.index,
+    required this.compact,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7FAF8),
-        borderRadius: BorderRadius.circular(18),
+    final color = _pointColors[index % _pointColors.length];
+    final title = _pointDisplayTitle(
+      point['judulPoin']?.toString() ?? 'Poin ${index + 1}',
+    );
+    final explanation = point['isiPenjelasan']?.toString() ?? '';
+    final imagePath = point['gambarGerakan']?.toString() ?? '';
+    final rawGallery = point['galeriGerakan'];
+    final gallery = rawGallery is List
+        ? rawGallery
+            .whereType<String>()
+            .where((path) => path.isNotEmpty)
+            .toList()
+        : const <String>[];
+    final movementType = point['jenisGerakan']?.toString().trim() ?? '';
+    final reading = point['bacaanArab']?.toString() ?? '';
+    final readingMeaning = point['artiBacaan']?.toString() ?? '';
+    final readingNote = point['keteranganBacaan']?.toString() ?? '';
+    final hasImage = imagePath.isNotEmpty;
+    final hasGallery = gallery.isNotEmpty;
+    final hasReading = reading.isNotEmpty;
+    final hasVisualAids = hasImage || hasGallery || hasReading;
+
+    final titleRow = Row(
+      children: [
+        Container(
+          width: compact ? 34 : 44,
+          height: compact ? 34 : 44,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.45),
+                offset: const Offset(0, 4),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              '${index + 1}',
+              style: TextStyle(
+                color: _ink,
+                fontSize: compact ? 15 : 19,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: compact ? 8 : 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: compact ? 15 : 21,
+                  fontWeight: FontWeight.w900,
+                  height: 1.2,
+                ),
+              ),
+              if (movementType.isNotEmpty) ...[
+                SizedBox(height: compact ? 3 : 4),
+                Container(
+                  key: ValueKey('materi-point-type-$index'),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 7 : 9,
+                    vertical: compact ? 2 : 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: movementType.toLowerCase() == 'wajib'
+                        ? const Color(0xFFD1FAE5)
+                        : const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: movementType.toLowerCase() == 'wajib'
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFFF59E0B),
+                    ),
+                  ),
+                  child: Text(
+                    movementType.toUpperCase(),
+                    style: TextStyle(
+                      color: movementType.toLowerCase() == 'wajib'
+                          ? const Color(0xFF047857)
+                          : const Color(0xFF92400E),
+                      fontSize: compact ? 9 : 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final explanationText = Text(
+      explanation.isEmpty
+          ? 'Penjelasan untuk poin ini belum tersedia.'
+          : explanation,
+      style: TextStyle(
+        color: const Color(0xFF375A4D),
+        fontSize: compact ? 15 : 18,
+        height: 1.35,
+        fontWeight: FontWeight.w600,
       ),
-      child: const Text(
-        'Poin penjelasan untuk kartu ini belum tersedia.',
-        style: TextStyle(color: Color(0xFF527264), fontSize: 13),
+    );
+
+    if (!hasVisualAids) {
+      return Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 4 : 12,
+          vertical: compact ? 4 : 8,
+        ),
+        child: Column(
+          children: [
+            titleRow,
+            SizedBox(height: compact ? 8 : 12),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Text(
+                    explanation.isEmpty
+                        ? 'Penjelasan untuk poin ini belum tersedia.'
+                        : explanation,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: const Color(0xFF375A4D),
+                      fontSize: compact ? 16 : 22,
+                      height: 1.45,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        explanationText,
+        if (hasReading) ...[
+          SizedBox(height: compact ? 12 : 16),
+          Row(
+            children: [
+              Icon(
+                Icons.menu_book_rounded,
+                color: _emerald,
+                size: compact ? 18 : 22,
+              ),
+              SizedBox(width: 6),
+              Text(
+                'Bacaan',
+                style: TextStyle(
+                  color: _emerald,
+                  fontSize: compact ? 14 : 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          if (readingNote.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              readingNote,
+              style: TextStyle(
+                color: const Color(0xFF6B8177),
+                fontSize: compact ? 12 : 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            reading,
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _ink,
+              fontSize: compact ? 20 : 27,
+              height: 1.75,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+        if (readingMeaning.isNotEmpty) ...[
+          SizedBox(height: compact ? 8 : 10),
+          Text(
+            readingMeaning,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFF587368),
+              fontSize: compact ? 13 : 15,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    Widget? movementVisual;
+    if (hasImage) {
+      movementVisual = Image.asset(
+        imagePath,
+        key: ValueKey('materi-point-image-$index'),
+        width: compact ? 150 : 260,
+        height: compact ? 150 : 260,
+        fit: BoxFit.contain,
+      );
+    } else if (hasGallery) {
+      movementVisual = Wrap(
+        alignment: WrapAlignment.center,
+        spacing: compact ? 4 : 6,
+        runSpacing: compact ? 4 : 6,
+        children: [
+          for (var imageIndex = 0; imageIndex < gallery.length; imageIndex++)
+            Image.asset(
+              gallery[imageIndex],
+              key: ValueKey('materi-point-gallery-$index-$imageIndex'),
+              width: compact ? 48 : 86,
+              height: compact ? 48 : 86,
+              fit: BoxFit.contain,
+            ),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 4 : 12,
+        vertical: compact ? 4 : 8,
+      ),
+      child: Column(
+        children: [
+          titleRow,
+          SizedBox(height: compact ? 8 : 12),
+          Expanded(
+            child: compact
+                ? SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        if (hasImage || hasGallery) ...[
+                          movementVisual!,
+                          const SizedBox(height: 8),
+                        ],
+                        content,
+                      ],
+                    ),
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (hasImage || hasGallery) ...[
+                        Expanded(
+                          flex: 4,
+                          child: Center(child: movementVisual),
+                        ),
+                        const SizedBox(width: 20),
+                      ],
+                      Expanded(
+                        flex: 6,
+                        child: SingleChildScrollView(child: content),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -948,5 +871,11 @@ String _materiDisplayTitle(String title) {
         RegExp(r'\s*\(\s*Safinatun\s*Najah\s*\)', caseSensitive: false),
         '',
       )
+      .trim();
+}
+
+String _pointDisplayTitle(String title) {
+  return _materiDisplayTitle(title)
+      .replaceFirst(RegExp(r'^\s*\d+\s*[.)-]\s*'), '')
       .trim();
 }

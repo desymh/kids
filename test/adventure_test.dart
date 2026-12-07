@@ -2364,6 +2364,17 @@ void main() {
     expect(regularIslandSize, greaterThan(200));
     expect(palaceIslandSize, greaterThan(regularIslandSize));
 
+    final firstLabelCard = find.byKey(
+      const ValueKey('peta-pulau-1-label-card'),
+    );
+    final firstLabelText = find.text('Pulau 1: Pondasi Islam');
+    final labelCardRect = tester.getRect(firstLabelCard);
+    final labelTextRect = tester.getRect(firstLabelText);
+    final firstArtworkRect = tester.getRect(activeArtwork);
+    expect(labelCardRect.width, lessThan(firstArtworkRect.width));
+    expect(labelCardRect.width, greaterThan(labelTextRect.width));
+    expect(labelCardRect.center.dx, closeTo(firstArtworkRect.center.dx, 1));
+
     double? previousCenterX;
     for (final island in StorageService.activeIslandIds) {
       final artwork = find.byKey(ValueKey('peta-pulau-$island-artwork'));

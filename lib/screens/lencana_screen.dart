@@ -39,64 +39,83 @@ class LencanaScreenState extends State<LencanaScreen> {
   }
 
   Future<void> _showBadgeDetail(int pulauId) async {
-    final badgeName = BankSoal.badgeName(pulauId).replaceAll('\n', ' ');
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          badgeName,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w900),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.amber[100],
-                border: Border.all(color: Colors.amber[600]!, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.amber.withValues(alpha: 0.25),
-                    blurRadius: 18,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-              child: Image.asset(
-                'assets/images/icon_trophy.png',
-                width: 112,
-                height: 112,
-                fit: BoxFit.contain,
-              ),
+      builder: (dialogContext) {
+        final compact = MediaQuery.sizeOf(dialogContext).height < 440;
+        final trophySize = compact ? 64.0 : 104.0;
+        final trophyPadding = compact ? 8.0 : 12.0;
+        final trophyDiameter = trophySize + trophyPadding * 2;
+        return AlertDialog(
+          key: const ValueKey('badge-detail-dialog'),
+          scrollable: true,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: compact ? 20 : 40,
+            vertical: compact ? 16 : 40,
+          ),
+          contentPadding: EdgeInsets.fromLTRB(
+            20,
+            compact ? 8 : 16,
+            20,
+            compact ? 8 : 16,
+          ),
+          title: Text(
+            'SELAMAT!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: compact ? 20 : 24,
+              fontWeight: FontWeight.w900,
+              color: Colors.teal,
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Penghargaan Pulau ${ProgressionFSM.displayIslandNumber(pulauId)}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Colors.teal[900],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                key: const ValueKey('badge-detail-trophy'),
+                width: trophyDiameter,
+                height: trophyDiameter,
+                padding: EdgeInsets.all(trophyPadding),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.amber[100],
+                  border: Border.all(color: Colors.amber[600]!, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.amber.withValues(alpha: 0.25),
+                      blurRadius: compact ? 10 : 18,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Image.asset(
+                  'assets/images/icon_trophy.png',
+                  width: trophySize,
+                  height: trophySize,
+                  fit: BoxFit.contain,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Diraih setelah menamatkan seluruh tahap ${BankSoal.islandName(pulauId)} dengan skor minimal 60 dan sisa nyawa.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(height: 1.4),
+              SizedBox(height: compact ? 6 : 14),
+              Text(
+                'Penghargaan Pulau ${ProgressionFSM.displayIslandNumber(pulauId)}',
+                key: const ValueKey('badge-detail-award'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: compact ? 14 : 18,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.teal[900],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Tutup'),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

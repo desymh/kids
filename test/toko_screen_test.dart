@@ -325,6 +325,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('menu-belajar')));
     await pumpAnimatedFrames(tester);
     expect(find.byType(BelajarScreen), findsOneWidget);
-    expect(find.text('SIMULASI PRAKTIK'), findsOneWidget);
+    expect(find.text('SIMULASI PRAKTIK'), findsNothing);
+    expect(find.byKey(const ValueKey('menu-simulasi')), findsNothing);
   });
 }
