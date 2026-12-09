@@ -10,6 +10,14 @@ class BabData {
   const BabData(this.no, this.judul, this.deskripsi, this.progress, this.color, this.iconUrl);
 }
 
+class SubMateriData {
+  final String id;
+  final String subId;
+  final String judul;
+  final int itemCount;
+  const SubMateriData(this.id, this.subId, this.judul, this.itemCount);
+}
+
 class PulauData {
   final int no;
   final String nama;

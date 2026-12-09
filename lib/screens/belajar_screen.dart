@@ -128,13 +128,9 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
   final StorageService _storage = StorageService();
   int _koin = StorageService.defaultKoin;
   int _nyawa = StorageService.defaultNyawa;
-  bool _selesai = false;
 
-  List<Map<String, dynamic>> get _items =>
-      (widget.bab['items'] as List? ?? const [])
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
+  List<Map<String, dynamic>> get _subBabs =>
+      MateriData.getSubBabs(widget.babIndex);
 
   @override
   void initState() {
@@ -145,27 +141,22 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
   Future<void> _loadStatus() async {
     final koin = await _storage.getKoin();
     final nyawa = await _storage.getNyawa();
-    final selesai = await _storage.getProgres(
-      'bab_${widget.bab['bab']}_selesai',
-    );
     if (!mounted) return;
     setState(() {
       _koin = koin;
       _nyawa = nyawa;
-      _selesai = selesai;
     });
   }
 
-  Future<void> _openMateri(int itemIndex) async {
-    final item = _items[itemIndex];
+  Future<void> _openMateri(int subIndex) async {
+    final subBab = _subBabs[subIndex];
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => BelajarDetailScreen(
           babIndex: widget.babIndex,
           bab: widget.bab,
-          itemIndex: itemIndex,
-          subId: item['subId']?.toString() ?? '',
+          subId: subBab['subId']?.toString() ?? '',
         ),
       ),
     );
@@ -174,7 +165,7 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
+    final subBabs = _subBabs;
     return _LearningScaffold(
       backgroundKey: 'submateri-background',
       title: widget.bab['judul']?.toString() ?? 'Pilih Materi',
@@ -184,18 +175,18 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
       coinsKey: const ValueKey('submateri-coins'),
       livesKey: const ValueKey('submateri-lives'),
       onBack: () => Navigator.pop(context),
-      child: items.isEmpty
+      child: subBabs.isEmpty
           ? const Center(child: Text('Materi belum tersedia.'))
-          : _buildMateriList(items),
+          : _buildSubMateriList(subBabs),
     );
   }
 
-  Widget _buildMateriList(List<Map<String, dynamic>> items) {
+  Widget _buildSubMateriList(List<Map<String, dynamic>> subBabs) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenHeight = MediaQuery.sizeOf(context).height;
         var boardHeight = screenHeight * _materiBoardHeightRatio;
-        if (items.length == 3) {
+        if (subBabs.length == 3) {
           final maxBoardWidth =
               (constraints.maxWidth - 48 - 2 * _boardSpacing) / 3;
           boardHeight = math.min(
@@ -204,10 +195,10 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
           );
         }
         final boardWidth = boardHeight * _boardAspectRatio;
-        final contentWidth = items.length * boardWidth +
-            (items.length - 1) * _boardSpacing;
+        final contentWidth = subBabs.length * boardWidth +
+            (subBabs.length - 1) * _boardSpacing;
         final horizontalPadding =
-            items.length == 3 ? (constraints.maxWidth - contentWidth) / 2 : 24.0;
+            subBabs.length == 3 ? (constraints.maxWidth - contentWidth) / 2 : 24.0;
 
         return ListView.separated(
           key: const ValueKey('submateri-list'),
@@ -217,23 +208,23 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
             horizontal: horizontalPadding,
             vertical: 8,
           ),
-          itemCount: items.length,
+          itemCount: subBabs.length,
           separatorBuilder: (_, __) => const SizedBox(width: _boardSpacing),
-          itemBuilder: (_, itemIndex) {
-            final item = items[itemIndex];
+          itemBuilder: (_, subIndex) {
+            final subBab = subBabs[subIndex];
             return Center(
               child: _BoardTile(
-                key: ValueKey('materi-board-$itemIndex'),
-                imageKey: ValueKey('materi-board-image-$itemIndex'),
+                key: ValueKey('submateri-board-$subIndex'),
+                imageKey: ValueKey('submateri-board-image-$subIndex'),
                 asset: 'assets/images/icon_materi.png',
-                title: _materiBoardTitle(item),
+                title: subBab['judul']?.toString() ?? 'Sub Materi',
                 textColor: const Color(0xFF5A3B1B),
                 shadowColor: const Color(0x66FFFFFF),
                 floating: true,
-                floatingPhase: itemIndex * 0.18,
+                floatingPhase: subIndex * 0.18,
                 heightRatio: boardHeight / screenHeight,
-                done: _selesai,
-                onTap: () => _openMateri(itemIndex),
+                done: false,
+                onTap: () => _openMateri(subIndex),
               ),
             );
           },
@@ -616,14 +607,4 @@ String _babBoardTitle(Map<String, dynamic> bab) {
   final heading = parts.first.toUpperCase();
   final subtitle = parts.skip(1).join(' ').toLowerCase();
   return '$heading\n$subtitle';
-}
-
-String _materiBoardTitle(Map<String, dynamic> item) {
-  final title = item['judulKartu']?.toString() ?? 'Materi';
-  return title
-      .replaceAll(
-        RegExp(r'\s*\(\s*Safinatun\s*Najah\s*\)', caseSensitive: false),
-        '',
-      )
-      .trim();
 }

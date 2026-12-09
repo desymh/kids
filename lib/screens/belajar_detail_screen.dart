@@ -7,27 +7,17 @@ const _emerald = Color(0xFF10B981);
 const _wood = Color(0xFFD97706);
 const _ink = Color(0xFF194D3B);
 const _cream = Color(0xFFFFFDF5);
-const _pointColors = [
-  Color(0xFFFFB86B),
-  Color(0xFF6EC5F5),
-  Color(0xFFB39DF5),
-  Color(0xFFFF8FA3),
-  Color(0xFF62D2A2),
-  Color(0xFFF4CE5C),
-];
 
 class BelajarDetailScreen extends StatefulWidget {
   final int babIndex;
   final Map<String, dynamic> bab;
-  final int itemIndex;
   final String subId;
 
   const BelajarDetailScreen({
     super.key,
     required this.babIndex,
     required this.bab,
-    this.itemIndex = 0,
-    this.subId = '',
+    required this.subId,
   });
 
   @override
@@ -53,22 +43,8 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
     if (mounted) setState(() => _claimed = claimed);
   }
 
-  List<Map<String, dynamic>> get _items =>
-      (widget.bab['items'] as List? ?? const [])
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
-
-  Map<String, dynamic>? get _item {
-    final items = _items;
-    if (widget.itemIndex < 0 || widget.itemIndex >= items.length) return null;
-    return items[widget.itemIndex];
-  }
-
-  List<Map<String, dynamic>> get _points {
-    final item = _item;
-    return item == null ? const [] : MateriData.getPoinPenjelasan(item);
-  }
+  List<Map<String, dynamic>> get _points =>
+      MateriData.getItemsBySubId(widget.babIndex, widget.subId);
 
   int get _slideCount => 1 + _points.length;
 
@@ -95,7 +71,7 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
   }
 
   Future<void> _completeMaterial() async {
-    if (_completing || _item == null || _currentPage != _slideCount - 1) {
+    if (_completing || _currentPage != _slideCount - 1) {
       return;
     }
 
@@ -132,7 +108,14 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final item = _item;
+    final subBab = widget.bab['subBabs'] as List? ?? const [];
+    final subBabData =
+        subBab.whereType<Map>().firstWhere(
+              (s) => s['subId'] == widget.subId,
+              orElse: () => <String, dynamic>{},
+            );
+    final subTitle = subBabData['judul']?.toString() ?? 'Sub Materi';
+
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
@@ -143,136 +126,134 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
             fit: BoxFit.cover,
           ),
           SafeArea(
-            child: item == null
-                ? const Center(child: Text('Materi belum tersedia.'))
-                : LayoutBuilder(
-                    builder: (context, constraints) {
-                      final compact = constraints.maxWidth < 640;
-                      final arrowSize = compact ? 44.0 : 62.0;
-                      final gap = compact ? 4.0 : 14.0;
-                      final boardPadding = compact ? 10.0 : 22.0;
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 640;
+                final arrowSize = compact ? 44.0 : 62.0;
+                final gap = compact ? 4.0 : 14.0;
+                final boardPadding = compact ? 10.0 : 22.0;
 
-                      return Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: compact ? 4 : 24,
-                            vertical: 4,
+                return Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 4 : 24,
+                      vertical: 4,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1120),
+                      child: Row(
+                        children: [
+                          _ArrowButton(
+                            key: const ValueKey(
+                              'previous-material-button',
+                            ),
+                            icon: Icons.arrow_back_ios_new_rounded,
+                            color: _emerald,
+                            tooltip: 'Kartu sebelumnya',
+                            enabled: _currentPage > 0 && !_completing,
+                            onTap: _previousPage,
+                            size: arrowSize,
                           ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1120),
-                            child: Row(
-                              children: [
-                                _ArrowButton(
-                                  key: const ValueKey(
-                                    'previous-material-button',
-                                  ),
-                                  icon: Icons.arrow_back_ios_new_rounded,
+                          SizedBox(width: gap),
+                          Expanded(
+                            child: Container(
+                              key: const ValueKey('materi-detail-board'),
+                              margin: EdgeInsets.only(
+                                bottom: compact ? 6 : 12,
+                              ),
+                              padding: EdgeInsets.all(boardPadding),
+                              decoration: BoxDecoration(
+                                color: _cream,
+                                borderRadius: BorderRadius.circular(32),
+                                border: Border.all(
                                   color: _emerald,
-                                  tooltip: 'Kartu sebelumnya',
-                                  enabled:
-                                      _currentPage > 0 && !_completing,
-                                  onTap: _previousPage,
-                                  size: arrowSize,
+                                  width: 5,
                                 ),
-                                SizedBox(width: gap),
-                                Expanded(
-                                  child: Container(
-                                    key: const ValueKey('materi-detail-board'),
-                                    margin: EdgeInsets.only(
-                                      bottom: compact ? 6 : 12,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF7A5A20)
+                                        .withValues(alpha: 0.30),
+                                    offset: Offset(
+                                      0,
+                                      compact ? 6 : 10,
                                     ),
-                                    padding: EdgeInsets.all(boardPadding),
-                                    decoration: BoxDecoration(
-                                      color: _cream,
-                                      borderRadius: BorderRadius.circular(32),
-                                      border: Border.all(
-                                        color: _emerald,
-                                        width: 5,
+                                    blurRadius: 0,
+                                  ),
+                                  BoxShadow(
+                                    color: const Color(0xFF173F32)
+                                        .withValues(alpha: 0.20),
+                                    offset: Offset(0, 16),
+                                    blurRadius: 22,
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: PageView.builder(
+                                      key: const ValueKey(
+                                        'materi-page-view',
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF7A5A20)
-                                              .withValues(alpha: 0.30),
-                                          offset: Offset(
-                                            0,
-                                            compact ? 6 : 10,
-                                          ),
-                                          blurRadius: 0,
-                                        ),
-                                        BoxShadow(
-                                          color: const Color(0xFF173F32)
-                                              .withValues(alpha: 0.20),
-                                          offset: Offset(0, 16),
-                                          blurRadius: 22,
-                                        ),
-                                      ],
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        Expanded(
-                                          child: PageView.builder(
+                                      controller: _pageController,
+                                      onPageChanged: (index) {
+                                        setState(() => _currentPage = index);
+                                      },
+                                      itemCount: _slideCount,
+                                      itemBuilder: (context, slideIndex) {
+                                        if (slideIndex == 0) {
+                                          return _IntroductionSlide(
                                             key: const ValueKey(
-                                              'materi-page-view',
+                                              'materi-intro-slide',
                                             ),
-                                            controller: _pageController,
-                                            onPageChanged: (index) {
-                                              setState(() => _currentPage = index);
-                                            },
-                                            itemCount: _slideCount,
-                                            itemBuilder: (context, slideIndex) {
-                                              if (slideIndex == 0) {
-                                                return _IntroductionSlide(
-                                                  key: const ValueKey(
-                                                    'materi-intro-slide',
-                                                  ),
-                                                  item: item,
-                                                  compact: compact,
-                                                );
-                                              }
-                                              final pointIndex = slideIndex - 1;
-                                              return _PointSlide(
-                                                key: ValueKey(
-                                                  'materi-point-slide-$pointIndex',
-                                                ),
-                                                point: _points[pointIndex],
-                                                index: pointIndex,
-                                                compact: compact,
-                                              );
-                                            },
+                                            subTitle: subTitle,
+                                            points: _points,
+                                            compact: compact,
+                                          );
+                                        }
+                                        final pointIndex = slideIndex - 1;
+                                        return _PointSlide(
+                                          key: ValueKey(
+                                            'materi-point-slide-$pointIndex',
                                           ),
-                                        ),
-                                        if (_currentPage == _slideCount - 1) ...[
-                                          SizedBox(
-                                            height: compact ? 8 : 12,
-                                          ),
-                                          _BoardFooter(
-                                            completing: _completing,
-                                            claimed: _claimed,
-                                            onComplete: _completeMaterial,
-                                          ),
-                                        ],
-                                      ],
+                                          point: _points[pointIndex],
+                                          index: pointIndex,
+                                          compact: compact,
+                                        );
+                                      },
                                     ),
                                   ),
-                                ),
-                                SizedBox(width: gap),
-                                _ArrowButton(
-                                  key: const ValueKey('next-material-button'),
-                                  icon: Icons.arrow_forward_ios_rounded,
-                                  color: _wood,
-                                  tooltip: 'Kartu berikutnya',
-                                  enabled: _currentPage < _slideCount - 1 &&
-                                      !_completing,
-                                  onTap: _nextPage,
-                                  size: arrowSize,
-                                ),
-                              ],
+                                  if (_currentPage == _slideCount - 1) ...[
+                                    SizedBox(
+                                      height: compact ? 8 : 12,
+                                    ),
+                                    _BoardFooter(
+                                      completing: _completing,
+                                      claimed: _claimed,
+                                      onComplete: _completeMaterial,
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                          SizedBox(width: gap),
+                          _ArrowButton(
+                            key: const ValueKey('next-material-button'),
+                            icon: Icons.arrow_forward_ios_rounded,
+                            color: _wood,
+                            tooltip: 'Kartu berikutnya',
+                            enabled: _currentPage < _slideCount - 1 &&
+                                !_completing,
+                            onTap: _nextPage,
+                            size: arrowSize,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                );
+              },
+            ),
           ),
           Positioned(
             top: 0,
@@ -284,7 +265,7 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
                   key: const ValueKey('materi-detail-back-button'),
                   icon: Icons.arrow_back_rounded,
                   color: _emerald,
-                  tooltip: 'Kembali ke daftar materi',
+                  tooltip: 'Kembali ke daftar sub-materi',
                   enabled: true,
                   onTap: () => Navigator.pop(context),
                   size: 44,
@@ -401,76 +382,52 @@ class _ArrowButton extends StatelessWidget {
 }
 
 class _IntroductionSlide extends StatelessWidget {
-  final Map<String, dynamic> item;
+  final String subTitle;
+  final List<Map<String, dynamic>> points;
   final bool compact;
 
   const _IntroductionSlide({
     super.key,
-    required this.item,
+    required this.subTitle,
+    required this.points,
     required this.compact,
   });
 
   @override
   Widget build(BuildContext context) {
-    final title = _materiDisplayTitle(item['judulKartu']?.toString() ?? 'Materi');
-    final arabic = item['teksArab']?.toString() ?? '';
-    final meaning = item['arti']?.toString() ?? '';
+    final poinTitles = points
+        .map((p) {
+          final raw = p['judulKartu']?.toString() ?? 'Poin';
+          return raw.replaceFirst(RegExp(r'^\s*\d+\s*[.)-]\s*'), '').trim();
+        })
+        .toList();
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth > 520 &&
-            constraints.maxWidth > constraints.maxHeight * 1.05;
-
-        if (!wide) {
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(compact ? 4 : 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _SlideTitle(title: title, compact: compact),
-                SizedBox(height: compact ? 8 : 12),
-                _ArabicCard(text: arabic, compact: compact),
-                SizedBox(height: compact ? 8 : 12),
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(compact ? 8 : 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SlideTitle(
+                title: subTitle,
+                compact: compact,
+              ),
+              SizedBox(height: compact ? 12 : 20),
+              if (poinTitles.isNotEmpty) ...[
                 _InfoCard(
-                  label: 'Artinya',
-                  text: meaning,
-                  color: const Color(0xFF62D2A2),
+                  label: 'Isi Materi:',
+                  text: poinTitles
+                      .asMap()
+                      .entries
+                      .map((e) => '${e.key + 1}. ${e.value}')
+                      .join('\n'),
+                  color: const Color(0xFF6EC5F5),
                   compact: compact,
                 ),
               ],
-            ),
-          );
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SlideTitle(title: title, compact: false),
-            const SizedBox(height: 10),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: _ArabicCard(text: arabic, compact: false),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 4,
-                    child: SingleChildScrollView(
-                      child: _InfoCard(
-                        label: 'Artinya',
-                        text: meaning,
-                        color: const Color(0xFF62D2A2),
-                        compact: false,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -609,286 +566,65 @@ class _PointSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _pointColors[index % _pointColors.length];
     final title = _pointDisplayTitle(
-      point['judulPoin']?.toString() ?? 'Poin ${index + 1}',
+      point['judulKartu']?.toString() ?? 'Poin ${index + 1}',
     );
-    final explanation = point['isiPenjelasan']?.toString() ?? '';
-    final imagePath = point['gambarGerakan']?.toString() ?? '';
-    final rawGallery = point['galeriGerakan'];
-    final gallery = rawGallery is List
-        ? rawGallery
-            .whereType<String>()
-            .where((path) => path.isNotEmpty)
-            .toList()
-        : const <String>[];
-    final movementType = point['jenisGerakan']?.toString().trim() ?? '';
-    final reading = point['bacaanArab']?.toString() ?? '';
-    final readingMeaning = point['artiBacaan']?.toString() ?? '';
-    final readingNote = point['keteranganBacaan']?.toString() ?? '';
-    final hasImage = imagePath.isNotEmpty;
-    final hasGallery = gallery.isNotEmpty;
-    final hasReading = reading.isNotEmpty;
-    final hasVisualAids = hasImage || hasGallery || hasReading;
-
-    final titleRow = Row(
-      children: [
-        Container(
-          width: compact ? 34 : 44,
-          height: compact ? 34 : 44,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.45),
-                offset: const Offset(0, 4),
-                blurRadius: 0,
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              '${index + 1}',
-              style: TextStyle(
-                color: _ink,
-                fontSize: compact ? 15 : 19,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: compact ? 8 : 12),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: _ink,
-                  fontSize: compact ? 15 : 21,
-                  fontWeight: FontWeight.w900,
-                  height: 1.2,
-                ),
-              ),
-              if (movementType.isNotEmpty) ...[
-                SizedBox(height: compact ? 3 : 4),
-                Container(
-                  key: ValueKey('materi-point-type-$index'),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 7 : 9,
-                    vertical: compact ? 2 : 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: movementType.toLowerCase() == 'wajib'
-                        ? const Color(0xFFD1FAE5)
-                        : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: movementType.toLowerCase() == 'wajib'
-                          ? const Color(0xFF10B981)
-                          : const Color(0xFFF59E0B),
-                    ),
-                  ),
-                  child: Text(
-                    movementType.toUpperCase(),
-                    style: TextStyle(
-                      color: movementType.toLowerCase() == 'wajib'
-                          ? const Color(0xFF047857)
-                          : const Color(0xFF92400E),
-                      fontSize: compact ? 9 : 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-
-    final explanationText = Text(
-      explanation.isEmpty
-          ? 'Penjelasan untuk poin ini belum tersedia.'
-          : explanation,
-      style: TextStyle(
-        color: const Color(0xFF375A4D),
-        fontSize: compact ? 15 : 18,
-        height: 1.35,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-
-    if (!hasVisualAids) {
-      return Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 4 : 12,
-          vertical: compact ? 4 : 8,
-        ),
-        child: Column(
-          children: [
-            titleRow,
-            SizedBox(height: compact ? 8 : 12),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  child: Text(
-                    explanation.isEmpty
-                        ? 'Penjelasan untuk poin ini belum tersedia.'
-                        : explanation,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: const Color(0xFF375A4D),
-                      fontSize: compact ? 16 : 22,
-                      height: 1.45,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        explanationText,
-        if (hasReading) ...[
-          SizedBox(height: compact ? 12 : 16),
-          Row(
-            children: [
-              Icon(
-                Icons.menu_book_rounded,
-                color: _emerald,
-                size: compact ? 18 : 22,
-              ),
-              SizedBox(width: 6),
-              Text(
-                'Bacaan',
-                style: TextStyle(
-                  color: _emerald,
-                  fontSize: compact ? 14 : 17,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-          if (readingNote.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Text(
-              readingNote,
-              style: TextStyle(
-                color: const Color(0xFF6B8177),
-                fontSize: compact ? 12 : 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          const SizedBox(height: 6),
-          Text(
-            reading,
-            textDirection: TextDirection.rtl,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: _ink,
-              fontSize: compact ? 20 : 27,
-              height: 1.75,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-        if (readingMeaning.isNotEmpty) ...[
-          SizedBox(height: compact ? 8 : 10),
-          Text(
-            readingMeaning,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFF587368),
-              fontSize: compact ? 13 : 15,
-              height: 1.35,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ],
-    );
-
-    Widget? movementVisual;
-    if (hasImage) {
-      movementVisual = Image.asset(
-        imagePath,
-        key: ValueKey('materi-point-image-$index'),
-        width: compact ? 150 : 260,
-        height: compact ? 150 : 260,
-        fit: BoxFit.contain,
-      );
-    } else if (hasGallery) {
-      movementVisual = Wrap(
-        alignment: WrapAlignment.center,
-        spacing: compact ? 4 : 6,
-        runSpacing: compact ? 4 : 6,
-        children: [
-          for (var imageIndex = 0; imageIndex < gallery.length; imageIndex++)
-            Image.asset(
-              gallery[imageIndex],
-              key: ValueKey('materi-point-gallery-$index-$imageIndex'),
-              width: compact ? 48 : 86,
-              height: compact ? 48 : 86,
-              fit: BoxFit.contain,
-            ),
-        ],
-      );
-    }
+    final arabic = point['teksArab']?.toString() ?? '';
+    final latin = point['teksLatin']?.toString() ?? '';
+    final arti = point['arti']?.toString() ?? '';
+    final penjelasan = point['penjelasanAnak']?.toString() ?? '';
 
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 4 : 12,
         vertical: compact ? 4 : 8,
       ),
-      child: Column(
-        children: [
-          titleRow,
-          SizedBox(height: compact ? 8 : 12),
-          Expanded(
-            child: compact
-                ? SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        if (hasImage || hasGallery) ...[
-                          movementVisual!,
-                          const SizedBox(height: 8),
-                        ],
-                        content,
-                      ],
-                    ),
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hasImage || hasGallery) ...[
-                        Expanded(
-                          flex: 4,
-                          child: Center(child: movementVisual),
-                        ),
-                        const SizedBox(width: 20),
-                      ],
-                      Expanded(
-                        flex: 6,
-                        child: SingleChildScrollView(child: content),
-                      ),
-                    ],
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            _SlideTitle(title: title, compact: compact),
+            SizedBox(height: compact ? 8 : 12),
+            if (arabic.isNotEmpty) ...[
+              _ArabicCard(text: arabic, compact: compact),
+              SizedBox(height: compact ? 8 : 12),
+            ],
+            if (latin.isNotEmpty) ...[
+              _InfoCard(
+                label: 'Bacaan Latin',
+                text: latin,
+                color: const Color(0xFF6EC5F5),
+                compact: compact,
+              ),
+              SizedBox(height: compact ? 8 : 12),
+            ],
+            if (arti.isNotEmpty) ...[
+              _InfoCard(
+                label: 'Artinya',
+                text: arti,
+                color: const Color(0xFF62D2A2),
+                compact: compact,
+              ),
+              SizedBox(height: compact ? 8 : 12),
+            ],
+            Center(
+              child: SingleChildScrollView(
+                child: Text(
+                  penjelasan.isEmpty
+                      ? 'Penjelasan untuk poin ini belum tersedia.'
+                      : penjelasan,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFF375A4D),
+                    fontSize: compact ? 16 : 22,
+                    height: 1.45,
+                    fontWeight: FontWeight.w600,
                   ),
-          ),
-        ],
+                ),
+              ),
+            ),
+            SizedBox(height: compact ? 20 : 30),
+          ],
+        ),
       ),
     );
   }
@@ -904,7 +640,5 @@ String _materiDisplayTitle(String title) {
 }
 
 String _pointDisplayTitle(String title) {
-  return _materiDisplayTitle(title)
-      .replaceFirst(RegExp(r'^\s*\d+\s*[.)-]\s*'), '')
-      .trim();
+  return _materiDisplayTitle(title).trim();
 }
