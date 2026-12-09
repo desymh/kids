@@ -18,7 +18,7 @@ class StageProgressionResult {
 
 class ProgressionFSM {
   static const int passScore = 60;
-  static const List<int> activeIslandIds = [1, 2, 3, 4, 6];
+  static const List<int> activeIslandIds = [1, 2, 3, 4, 5, 6];
 
   static int displayIslandNumber(int pulauId) {
     final index = activeIslandIds.indexOf(pulauId);

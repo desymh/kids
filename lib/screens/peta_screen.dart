@@ -7,6 +7,7 @@ import 'adventure_screen.dart';
 import 'toko_screen.dart';
 import '../core/fsm_controller.dart';
 import '../core/storage_service.dart';
+import '../data/bank_soal.dart';
 
 class PetaScreen extends StatefulWidget {
   const PetaScreen({super.key});
@@ -19,12 +20,13 @@ class _PetaScreenState extends State<PetaScreen> {
   final StorageService _storage = StorageService();
   final ScrollController _scroll = ScrollController();
 
-  static const List<_Island> _pulau = [
-    _Island(1, 'Pondasi Islam', 'assets/images/pulau_1_islam.png'),
-    _Island(2, 'Thaharah', 'assets/images/pulau_2_thaharah.png'),
-    _Island(3, 'Ibadah Shalat', 'assets/images/pulau_3_shalat.png'),
-    _Island(4, 'Ibadah Puasa', 'assets/images/pulau_4_puasa.png'),
-    _Island(6, 'Ujian Akhir', 'assets/images/pulau_6_istana.png'),
+  List<_Island> get _pulau => [
+    _Island(1, BankSoal.islandName(1), 'assets/images/pulau_1_islam.png'),
+    _Island(2, BankSoal.islandName(2), 'assets/images/pulau_2_thaharah.png'),
+    _Island(3, BankSoal.islandName(3), 'assets/images/pulau_3_shalat.png'),
+    _Island(4, BankSoal.islandName(4), 'assets/images/pulau_4_puasa.png'),
+    _Island(5, BankSoal.islandName(5), 'assets/images/pulau_5_adab.png'),
+    _Island(6, BankSoal.islandName(6), 'assets/images/pulau_6_istana.png'),
   ];
 
   final Map<int, LevelState> _status = {};
@@ -440,7 +442,7 @@ class _Island {
   const _Island(this.no, this.nama, this.asset);
 }
 
-const List<double> _nodeYFactors = [0.64, 0.36, 0.64, 0.36, 0.38];
+const List<double> _nodeYFactors = [0.64, 0.36, 0.64, 0.36, 0.38, 0.64];
 
 class _MapLayout {
   final List<Offset> centers;

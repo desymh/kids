@@ -13,6 +13,80 @@ class FisherYatesShuffler {
     return result;
   }
 
+  static Map<String, dynamic> generateAdaptiveSession(
+    int bab,
+    List<Map<String, dynamic>> allQuestions, {
+    List<String> wrongQuestionIds = const [],
+    Random? random,
+  }) {
+    final activeRandom = random ?? Random();
+    final wrongSet = <String>{};
+    wrongSet.addAll(wrongQuestionIds.whereType<String>());
+
+    final selected = <Map<String, dynamic>>[];
+    final seenIds = <String>{};
+
+    // Prioritize wrong questions first
+    for (final qId in wrongQuestionIds) {
+      final question = allQuestions.firstWhere(
+        (q) => q['id']?.toString() == qId,
+        orElse: () => <String, dynamic>{},
+      );
+      if (question.isNotEmpty && seenIds.add(qId)) {
+        selected.add(Map<String, dynamic>.from(question));
+      }
+      if (selected.length >= 20) break;
+    }
+
+    // Fill remaining from allQuestions shuffled via Fisher-Yates
+    final remainingPool = <Map<String, dynamic>>[];
+    for (final q in allQuestions) {
+      final id = q['id']?.toString().trim() ?? '';
+      if (id.isNotEmpty && !seenIds.contains(id)) {
+        remainingPool.add(Map<String, dynamic>.from(q));
+      }
+    }
+    final shuffledPool = shuffle<Map<String, dynamic>>(remainingPool,
+        random: activeRandom);
+    for (final q in shuffledPool) {
+      if (selected.length >= 20) break;
+      selected.add(q);
+    }
+
+    // If still fewer than 20 (small bank), pad by reusing wrong questions
+    var padIndex = 0;
+    while (selected.length < 20 && wrongQuestionIds.isNotEmpty) {
+      final qId = wrongQuestionIds[padIndex % wrongQuestionIds.length];
+      final question = allQuestions.firstWhere(
+        (q) => q['id']?.toString() == qId,
+        orElse: () => <String, dynamic>{},
+      );
+      if (question.isNotEmpty) {
+        selected.add(Map<String, dynamic>.from(question));
+      }
+      padIndex++;
+      if (padIndex > wrongQuestionIds.length * 5) break; // safety
+    }
+
+    // Final Fisher-Yates shuffle of the 20 selected questions
+    final finalShuffled = shuffle<Map<String, dynamic>>(selected,
+        random: activeRandom);
+
+    // Shuffle options (A,B,C,D) per question without losing correct index
+    final processed =
+        finalShuffled.map((question) => acakSoalDanOpsi(question,
+            random: activeRandom)).toList();
+
+    final soalPerjalanan = processed.take(11).toList();
+    final soalUjianUstadz = processed.skip(11).take(9).toList();
+
+    return {
+      'soalPerjalanan': soalPerjalanan,
+      'soalUjianUstadz': soalUjianUstadz,
+      'totalSoal': processed.length,
+    };
+  }
+
   static Map<String, dynamic> acakSoalDanOpsi(
     Map<String, dynamic> soal, {
     Random? random,

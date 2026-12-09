@@ -265,7 +265,7 @@ class LencanaScreenState extends State<LencanaScreen> {
             key: const ValueKey('lencana-background'),
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Image.asset(
-              'assets/images/bg_menu_utama.jpeg',
+              'assets/images/bg_langit_masjid.png',
               fit: BoxFit.cover,
             ),
           ),

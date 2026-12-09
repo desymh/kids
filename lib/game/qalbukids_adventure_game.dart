@@ -27,6 +27,8 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double gateGroundOffset = 4;
   static const double actorGroundOffset = 0;
   static const double guardianCollisionDistance = 45;
+  // Guardian positioned to the left of the gate so player touches guardian first
+  static const double guardianGateOffset = 180;
   static const double roadHeightRatio = groundHeightRatio;
   static const double roadTileOverlap = 16;
   static const double parallaxSpeed = 24;
@@ -96,11 +98,14 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double backgroundTileOverlap = roadTileOverlap;
 
   final int pulauId;
+  final String selectedAvatar;
   final void Function() onGateTriggered;
   final void Function()? onGateOpened;
   final void Function()? onCoinCollected;
   final void Function(TreasureChestComponent chest)? onTreasureChestTriggered;
   final void Function()? onObstacleHit;
+  final void Function()? onGuardianReminder; // Called when touching guardian with hasKey
+  final void Function()? onGateLocked; // Called when touching gate without key
   final bool obstaclesEnabled;
   final List<List<Map<String, dynamic>>> treasureQuestionGroups;
   final AdventureFSM fsm = AdventureFSM();
@@ -113,6 +118,8 @@ class QalbuKidsAdventureGame extends FlameGame {
   bool _moveRight = false;
   bool _loaded = false;
   bool _wasTouchingGuardian = false;
+  bool _wasTouchingGate = false;
+  bool _paused = false;
   double _walkClock = 0;
   double _cameraX = 0;
   double _parallaxVelocityX = 0;
@@ -159,12 +166,15 @@ class QalbuKidsAdventureGame extends FlameGame {
 
   QalbuKidsAdventureGame({
     this.pulauId = 1,
+    this.selectedAvatar = 'zaid',
     required this.onGateTriggered,
     this.onGateOpened,
     this.onCoinCollected,
     this.onTreasureChestTriggered,
     this.onObstacleHit,
-    this.obstaclesEnabled = false,
+    this.onGuardianReminder,
+    this.onGateLocked,
+    this.obstaclesEnabled = true,
     this.treasureQuestionGroups = const [],
   }) : super(camera: CameraComponent());
 
@@ -185,16 +195,20 @@ class QalbuKidsAdventureGame extends FlameGame {
   double get cameraBoundsWidth => worldWidth;
 
   String get selectedSkyAsset {
-    if (pulauId == 2) return 'bg_pulau_2.png';
-    if (pulauId == 3) return 'bg_pulau_3.png';
-    if (pulauId == 4) return 'bg_pulau_4.png';
+    if (pulauId == 2) return 'bg_pulau_2.jpeg';
+    if (pulauId == 3) return 'bg_pulau_3.jpeg';
+    if (pulauId == 4) return 'bg_pulau_4.jpeg';
+    if (pulauId == 5) return 'bg_pulau_4.jpeg'; // fallback to pulau 4 bg
+    if (pulauId == 6) return 'bg_pulau_4.jpeg'; // fallback to pulau 4 bg
     return skyAsset;
   }
 
   String get selectedSkyAssetFallback {
-    if (pulauId == 2) return 'bg_pulau_2.jpeg';
-    if (pulauId == 3) return 'bg_pulau_3.jpeg';
-    if (pulauId == 4) return 'bg_pulau_4.jpeg';
+    if (pulauId == 2) return 'bg_petualangan.jpeg';
+    if (pulauId == 3) return 'bg_petualangan.jpeg';
+    if (pulauId == 4) return 'bg_petualangan.jpeg';
+    if (pulauId == 5) return 'bg_petualangan.jpeg';
+    if (pulauId == 6) return 'bg_petualangan.jpeg';
     return skyAssetFallback;
   }
 
@@ -202,6 +216,8 @@ class QalbuKidsAdventureGame extends FlameGame {
     if (pulauId == 2) return 'ground_pulau_2.png';
     if (pulauId == 3) return 'ground_pulau_3.png';
     if (pulauId == 4) return 'ground_pulau_4.png';
+    if (pulauId == 5) return 'ground_pulau_4.png'; // fallback to pulau 4 ground
+    if (pulauId == 6) return 'ground_pulau_4.png'; // fallback to pulau 4 ground
     return roadAsset;
   }
 
@@ -220,6 +236,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   Future<void> onLoad() async {
     await super.onLoad();
 
+    // Load sky with fallback
     final skyPath = await _resolveSkyAssetPath();
     final sky = await Parallax.load(
       [ParallaxImageData(skyPath)],
@@ -243,12 +260,67 @@ class QalbuKidsAdventureGame extends FlameGame {
     _backdropWash = AdventureBackdropWash();
     camera.backdrop = Component()..addAll([_skyParallax, _backdropWash]);
 
-    final playerSheet = await Flame.images.load('zaid_spritesheet.png');
-    final closedGate = await Flame.images.load('gerbang_tertutup.png');
-    final openGate = await Flame.images.load('gerbang_terbuka.png');
-    final guardian = await Flame.images.load('ustadz_penjaga.png');
+    // Load player spritesheet with fallback
+    final isFemaleAvatar = selectedAvatar.toLowerCase().contains('aisyah') ||
+        selectedAvatar.toLowerCase().contains('perempuan') ||
+        selectedAvatar.toLowerCase().contains('cewek') ||
+        selectedAvatar.toLowerCase().contains('girl');
+    final avatarAsset = isFemaleAvatar ? 'aisyah_spritesheet.png' : 'zaid_spritesheet.png';
+    ui.Image playerSheet;
+    try {
+      playerSheet = await Flame.images.load(avatarAsset);
+    } catch (_) {
+      playerSheet = await Flame.images.load('zaid_spritesheet.png');
+    }
+
+    // Determine spritesheet layout constants based on avatar
+    final int frameCount;
+    final double contentLeft;
+    final double contentTop;
+    final double contentWidth;
+    final double contentHeight;
+    if (isFemaleAvatar) {
+      // Aisyah spritesheet constants - adjust based on actual spritesheet
+      frameCount = 4;
+      contentLeft = 0;
+      contentTop = 0;
+      contentWidth = playerSheet.width / frameCount;
+      contentHeight = playerSheet.height.toDouble();
+    } else {
+      // Zaid spritesheet constants (original)
+      frameCount = playerFrameCount;
+      contentLeft = playerContentLeft;
+      contentTop = playerContentTop;
+      contentWidth = playerContentWidth;
+      contentHeight = playerContentHeight;
+    }
+
+    // Load gate sprites with fallback
+    ui.Image closedGate, openGate, guardianImg;
+    try {
+      closedGate = await Flame.images.load('gerbang_tertutup.png');
+    } catch (_) {
+      closedGate = await Flame.images.load('gerbang_tertutup.png');
+    }
+    try {
+      openGate = await Flame.images.load('gerbang_terbuka.png');
+    } catch (_) {
+      openGate = await Flame.images.load('gerbang_terbuka.png');
+    }
+    try {
+      guardianImg = await Flame.images.load('ustadz_penjaga.png');
+    } catch (_) {
+      guardianImg = await Flame.images.load('ustadz_penjaga.png');
+    }
+
+    // Load road with fallback
     final roadPath = await _resolveRoadAssetPath();
-    final road = await Flame.images.load(roadPath);
+    ui.Image road;
+    try {
+      road = await Flame.images.load(roadPath);
+    } catch (_) {
+      road = await Flame.images.load('ground_jalan.png');
+    }
 
     _openGateSprite = _croppedSprite(
       openGate,
@@ -270,17 +342,26 @@ class QalbuKidsAdventureGame extends FlameGame {
     );
     _gateAspectRatio = gateContentWidth / gateContentHeight;
     _guardianAspectRatio = guardianContentWidth / guardianContentHeight;
-    _playerAspectRatio = playerContentWidth / playerContentHeight;
 
-    final frameWidth = playerSheet.width / playerFrameCount;
-    final playerFrames = List.generate(playerFrameCount, (index) {
+    // Calculate player aspect ratio from actual spritesheet content
+    final frameWidth = playerSheet.width / frameCount;
+    // Use dynamic content area based on avatar
+    final effectiveContentWidth = (contentWidth > 0 && contentWidth <= frameWidth
+        ? contentWidth
+        : frameWidth).toDouble();
+    final effectiveContentHeight = (contentHeight > 0
+        ? contentHeight
+        : playerSheet.height).toDouble();
+    _playerAspectRatio = effectiveContentWidth / effectiveContentHeight;
+
+    final playerFrames = List.generate(frameCount, (index) {
       return _croppedSprite(
         playerSheet,
         ui.Rect.fromLTWH(
-          index * frameWidth + playerContentLeft,
-          playerContentTop,
-          playerContentWidth,
-          playerContentHeight,
+          index * frameWidth + contentLeft,
+          contentTop,
+          effectiveContentWidth,
+          effectiveContentHeight,
         ),
       );
     });
@@ -307,15 +388,22 @@ class QalbuKidsAdventureGame extends FlameGame {
       ),
       position: Vector2(gateX, surfaceY + gateGroundOffset),
     );
+    // Initialize player with a reasonable default size based on aspect ratio
+    final defaultPlayerHeight = 200.0;
     _player = AdventurePlayer(
       idleAnimation: idleAnimation,
       walkAnimation: walkAnimation,
       position: Vector2(playerStartX, surfaceY),
       groundY: surfaceY,
     );
+    // Set initial size so player is visible before first _layoutScene call
+    _player.size.setValues(
+      defaultPlayerHeight * _playerAspectRatio,
+      defaultPlayerHeight,
+    );
     _guardian = AdventureGuardian(
       sprite: _croppedSprite(
-        guardian,
+        guardianImg,
         const ui.Rect.fromLTWH(
           guardianContentLeft,
           guardianContentTop,
@@ -323,7 +411,8 @@ class QalbuKidsAdventureGame extends FlameGame {
           guardianContentHeight,
         ),
       ),
-      position: Vector2(gateX, surfaceY),
+      // Position guardian to the left of the gate so player touches guardian first
+      position: Vector2(gateX - guardianGateOffset, surfaceY),
     );
 
     world.add(_gate);
@@ -370,8 +459,20 @@ class QalbuKidsAdventureGame extends FlameGame {
     if (_loaded) _player.setMovementState(fsm.playerState);
   }
 
+  @override
+  void pauseEngine() {
+    _paused = true;
+    stopMoving();
+  }
+
+  @override
+  void resumeEngine() {
+    _paused = false;
+  }
+
   void jump() {
     if (!_loaded ||
+        _paused ||
         !isOnGround ||
         _activeTreasureChest != null ||
         fsm.playerState == PlayerState.interact) {
@@ -392,16 +493,39 @@ class QalbuKidsAdventureGame extends FlameGame {
   }
 
   void completeQuiz(int skor, {int? jumlahBenar}) {
-    final wasQuizActive = fsm.gateState == GateState.quizActive;
-    final opened = fsm.finishQuiz(skor: skor, jumlahBenar: jumlahBenar);
-    if (opened) {
-      _gate.sprite = _openGateSprite;
+    final wasQuizActive = fsm.gateState == GateState.ustadzQuiz;
+    final gotKey = fsm.finishQuiz(skor: skor, jumlahBenar: jumlahBenar);
+    if (gotKey) {
       _landPlayer();
     } else if (wasQuizActive) {
       _resetPlayerToStart();
     }
     _player.setMovementState(fsm.playerState);
-    if (opened) onGateOpened?.call();
+  }
+
+  void completeGatePuzzle(bool passed) {
+    final wasPuzzleActive = fsm.gateState == GateState.gatePuzzle;
+    final opened = fsm.finishGatePuzzle(passed: passed);
+    if (opened) {
+      _gate.sprite = _openGateSprite;
+      _landPlayer();
+      onGateOpened?.call();
+    } else if (wasPuzzleActive) {
+      // Push player back slightly from gate so they can retry without running from start
+      _pushPlayerBackFromGate();
+    }
+    _player.setMovementState(fsm.playerState);
+  }
+
+  void _pushPlayerBackFromGate() {
+    stopMoving();
+    // Push player back by ~150 pixels from gate position
+    final pushBackDistance = 150.0;
+    _player.position.setValues(
+      (_gate.position.x - pushBackDistance).clamp(playerStartX, worldWidth).toDouble(),
+      _player.groundY,
+    );
+    _landPlayer();
   }
 
   void _resetPlayerToStart() {
@@ -445,7 +569,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    if (!_loaded) return;
+    if (!_loaded || _paused) return;
     if (_shakeRemaining > 0) {
       _shakeRemaining = math.max(0.0, _shakeRemaining - dt);
     }
@@ -460,7 +584,9 @@ class QalbuKidsAdventureGame extends FlameGame {
         (targetParallaxVelocity - _parallaxVelocityX) * parallaxBlend;
     _skyParallax.parallax?.baseVelocity.setValues(_parallaxVelocityX, 0);
 
-    if (fsm.gateState == GateState.quizActive || _activeTreasureChest != null) {
+    if (fsm.gateState == GateState.ustadzQuiz ||
+        fsm.gateState == GateState.gatePuzzle ||
+        _activeTreasureChest != null) {
       stopMoving();
       _player.setMovementState(PlayerState.interact);
       _updateCamera(dt);
@@ -502,10 +628,37 @@ class QalbuKidsAdventureGame extends FlameGame {
         !_wasTouchingGuardian) {
       _wasTouchingGuardian = true;
       stopMoving();
-      if (fsm.beginQuiz()) {
+      if (fsm.beginUstadzQuiz()) {
         _player.setMovementState(PlayerState.interact);
         onGateTriggered();
       }
+    } else if (fsm.gateState == GateState.hasKey &&
+        touchesGuardian &&
+        !_wasTouchingGuardian) {
+      _wasTouchingGuardian = true;
+      onGuardianReminder?.call();
+    }
+
+    final touchesGate = _touchesGate();
+    if (!touchesGate) _wasTouchingGate = false;
+    if (fsm.gateState == GateState.locked &&
+        touchesGate &&
+        !_wasTouchingGate) {
+      _wasTouchingGate = true;
+      onGateLocked?.call();
+    } else if (fsm.gateState == GateState.hasKey &&
+        touchesGate &&
+        !_wasTouchingGate) {
+      _wasTouchingGate = true;
+      stopMoving();
+      if (fsm.beginGatePuzzle()) {
+        _player.setMovementState(PlayerState.interact);
+        onGateTriggered();
+      }
+    }
+
+    if (fsm.gateState == GateState.unlocked) {
+      _gate.sprite = _openGateSprite;
     }
   }
 
@@ -856,8 +1009,9 @@ class QalbuKidsAdventureGame extends FlameGame {
       screenHeight * guardianHeightRatio,
       aspectRatio: _guardianAspectRatio,
     );
+    // Position guardian to the left of the gate so player touches guardian first
     _guardian.position.setValues(
-      _gate.position.x - (_gate.size.x * 0.38),
+      gateX - guardianGateOffset,
       surfaceY,
     );
 
@@ -920,6 +1074,11 @@ class QalbuKidsAdventureGame extends FlameGame {
   bool _touchesGuardian() {
     return _player.position.x >=
         _guardian.position.x - guardianCollisionDistance;
+  }
+
+  bool _touchesGate() {
+    return _player.position.x >=
+        _gate.position.x - _gate.size.x * 0.5 - guardianCollisionDistance;
   }
 }
 
@@ -1071,125 +1230,103 @@ class TreasureChestComponent extends PositionComponent {
     final glow = (math.sin(_clock * 3.4 + phase) + 1) / 2;
     canvas.save();
 
-    if (isFloating || isOpened) {
-      canvas.drawCircle(
-        ui.Offset(width / 2, height * 0.52),
-        width * (0.48 + glow * 0.05),
-        ui.Paint()
-          ..color = const ui.Color(0xFFFFD54F)
-              .withAlpha((isOpened ? 42 : 24) + (glow * 18).round()),
-      );
-    }
-    if (!isFloating) {
-      canvas.drawOval(
-        ui.Rect.fromLTWH(
-            width * 0.08, height * 0.91, width * 0.84, height * 0.12),
-        ui.Paint()..color = const ui.Color(0x553B2A16),
-      );
-    }
-
-    final bodyRect = ui.Rect.fromLTWH(
-      width * 0.08,
-      height * 0.43,
-      width * 0.84,
-      height * 0.48,
+    // Lentera Ilmu glow background
+    canvas.drawCircle(
+      ui.Offset(width / 2, height * 0.5),
+      width * (0.42 + glow * 0.08),
+      ui.Paint()
+        ..color = const ui.Color(0xFFFFE082)
+            .withAlpha((60 + glow * 40).round()),
     );
-    final woodPaint = ui.Paint()
-      ..shader = ui.Gradient.linear(
-        ui.Offset(0, bodyRect.top),
-        ui.Offset(0, bodyRect.bottom),
-        const [ui.Color(0xFFB96F32), ui.Color(0xFF7A3E1D)],
-      );
-    final outline = ui.Paint()
-      ..color = const ui.Color(0xFF4E2A17)
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 3;
 
-    if (isOpened) {
-      canvas.drawOval(
-        ui.Rect.fromLTWH(
-            width * 0.14, height * 0.34, width * 0.72, height * 0.18),
-        ui.Paint()..color = const ui.Color(0xFF2E1B10),
-      );
-      for (var i = 0; i < 5; i++) {
-        final coinX = width * (0.25 + i * 0.125);
-        final coinY = height * (0.42 + (i.isEven ? 0.02 : 0));
-        canvas.drawCircle(
-          ui.Offset(coinX, coinY),
-          height * 0.055,
-          ui.Paint()..color = const ui.Color(0xFFFFD54F),
-        );
-      }
-    }
-
-    canvas.drawRRect(
-      ui.RRect.fromRectAndRadius(bodyRect, ui.Radius.circular(height * 0.06)),
-      woodPaint,
+    // Gulungan (scroll) body
+    final scrollRect = ui.Rect.fromLTWH(
+      width * 0.15,
+      height * 0.28,
+      width * 0.70,
+      height * 0.44,
     );
     canvas.drawRRect(
-      ui.RRect.fromRectAndRadius(bodyRect, ui.Radius.circular(height * 0.06)),
-      outline,
+      ui.RRect.fromRectAndRadius(
+        scrollRect,
+        ui.Radius.circular(height * 0.08),
+      ),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(scrollRect.left, scrollRect.top),
+          ui.Offset(scrollRect.right, scrollRect.bottom),
+          const [ui.Color(0xFFFFF3E0), ui.Color(0xFFFFE0B2)],
+        ),
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        scrollRect,
+        ui.Radius.circular(height * 0.08),
+      ),
+      ui.Paint()
+        ..color = const ui.Color(0xFF8D6E63)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
     );
 
-    final lidPath = ui.Path()
-      ..moveTo(width * 0.08, height * 0.45)
-      ..quadraticBezierTo(
-          width * 0.16, height * 0.08, width * 0.5, height * 0.08)
-      ..quadraticBezierTo(
-          width * 0.84, height * 0.08, width * 0.92, height * 0.45)
-      ..close();
-    if (isOpened) {
-      canvas.save();
-      canvas.translate(width * 0.10, height * 0.38);
-      canvas.rotate(-0.28);
-      canvas.translate(-width * 0.10, -height * 0.38);
-      canvas.drawPath(lidPath, woodPaint);
-      canvas.drawPath(lidPath, outline);
-      canvas.restore();
-    } else {
-      canvas.drawPath(lidPath, woodPaint);
-      canvas.drawPath(lidPath, outline);
-    }
+    // Wooden rollers (top and bottom of scroll)
+    final rollerPaint = ui.Paint()..color = const ui.Color(0xFF795548);
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(
+          width * 0.10,
+          height * 0.22,
+          width * 0.80,
+          height * 0.06,
+        ),
+        ui.Radius.circular(height * 0.03),
+      ),
+      rollerPaint,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(
+          width * 0.10,
+          height * 0.72,
+          width * 0.80,
+          height * 0.06,
+        ),
+        ui.Radius.circular(height * 0.03),
+      ),
+      rollerPaint,
+    );
 
-    final gold = ui.Paint()..color = const ui.Color(0xFFF7C948);
-    final goldDark = ui.Paint()..color = const ui.Color(0xFFB67A16);
-    for (final bandX in [0.25, 0.73]) {
-      canvas.drawRect(
-        ui.Rect.fromLTWH(
-            width * bandX, height * 0.43, width * 0.075, height * 0.48),
-        gold,
-      );
-      canvas.drawRect(
-        ui.Rect.fromLTWH(
-            width * bandX, height * 0.43, width * 0.075, height * 0.03),
-        goldDark,
-      );
-    }
+    // Ribbon tying the scroll
+    final ribbonPaint = ui.Paint()..color = const ui.Color(0xFFD32F2F);
     canvas.drawRect(
       ui.Rect.fromLTWH(
-          width * 0.08, height * 0.77, width * 0.84, height * 0.07),
-      gold,
+        width * 0.46,
+        height * 0.30,
+        width * 0.08,
+        height * 0.40,
+      ),
+      ribbonPaint,
     );
 
-    if (!isOpened) {
-      canvas.drawRRect(
-        ui.RRect.fromRectAndRadius(
-          ui.Rect.fromLTWH(
-              width * 0.41, height * 0.40, width * 0.18, height * 0.24),
-          ui.Radius.circular(height * 0.035),
+    // Ilmu book icon
+    final iconPaint = ui.Paint()..color = const ui.Color(0xFF1976D2);
+    final iconSize = height * 0.14;
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(
+          width / 2 - iconSize / 2,
+          height / 2 - iconSize / 2,
+          iconSize,
+          iconSize,
         ),
-        gold,
-      );
-      canvas.drawCircle(
-        ui.Offset(width * 0.5, height * 0.50),
-        height * 0.035,
-        ui.Paint()..color = const ui.Color(0xFF6B4712),
-      );
-    }
+        ui.Radius.circular(iconSize * 0.2),
+      ),
+      iconPaint,
+    );
 
     _drawSparkle(
       canvas,
-      ui.Offset(width * 0.84, height * 0.18 + glow * height * 0.04),
+      ui.Offset(width * 0.82, height * 0.22 + glow * height * 0.04),
       height * (0.055 + glow * 0.015),
       _clock * 0.4,
       ui.Paint()..color = const ui.Color(0xFFFFF8D6),

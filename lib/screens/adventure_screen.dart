@@ -92,17 +92,20 @@ class _AdventureScreenState extends State<AdventureScreen> {
   final StorageService _storage = StorageService();
   late final List<List<Map<String, dynamic>>> _chestQuestionGroups;
   late final List<Map<String, dynamic>> _gateQuestions;
-  late final QalbuKidsAdventureGame _game;
+  QalbuKidsAdventureGame? _game;
   late final Future<void> _walletReady;
   Future<void> _coinSaveQueue = Future<void>.value();
   int _koin = StorageService.defaultKoin;
   int _nyawa = StorageService.defaultNyawa;
+  String _avatar = 'zaid';
   int _pendingCoinSaves = 0;
   bool _showingQuiz = false;
   bool _quizDialogVisible = false;
   bool _returningToMap = false;
   bool _timerExpired = false;
   bool _timeoutDialogOpen = false;
+  bool _pauseDialogOpen = false;
+  bool _gatePuzzleDialogOpen = false;
   late int _remainingSeconds;
   late Timer _countdownTimer;
 
@@ -115,20 +118,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]));
-    final questions = BankSoal.getSoalPetualangan(widget.pulauId);
-    _chestQuestionGroups = partitionTreasureChestQuestions(
-      questions.take(11).toList(),
-    );
-    _gateQuestions = questions.skip(11).take(9).toList();
-    _game = QalbuKidsAdventureGame(
-      pulauId: widget.pulauId,
-      onGateTriggered: _handleGateTriggered,
-      onTreasureChestTriggered: _handleTreasureChestTriggered,
-      onObstacleHit: _handleObstacleHit,
-      onCoinCollected: _handleCoinCollected,
-      obstaclesEnabled: widget.obstaclesEnabled,
-      treasureQuestionGroups: _chestQuestionGroups,
-    );
+    _loadAdventureSession();
     _remainingSeconds = max(1, widget.timeLimit.inSeconds);
     _countdownTimer = Timer.periodic(
       const Duration(seconds: 1),
@@ -137,10 +127,41 @@ class _AdventureScreenState extends State<AdventureScreen> {
     _walletReady = _loadWallet();
   }
 
+  Future<void> _loadAdventureSession() async {
+    final wrongQuestionIds =
+        await _storage.getWrongQuestionIds(widget.pulauId);
+    final session = BankSoal.getAdaptiveAdventureSession(
+      widget.pulauId,
+      wrongQuestionIds,
+    );
+    final journey = List<Map<String, dynamic>>.from(
+        session['soalPerjalanan'] as List);
+    final ustadz = List<Map<String, dynamic>>.from(
+        session['soalUjianUstadz'] as List);
+    _chestQuestionGroups = partitionTreasureChestQuestions(journey);
+    _gateQuestions = ustadz;
+    _avatar = await _storage.getAvatar();
+    if (!mounted) return;
+    setState(() {
+      _game = QalbuKidsAdventureGame(
+        pulauId: widget.pulauId,
+        selectedAvatar: _avatar,
+        onGateTriggered: _handleGateTriggered,
+        onGuardianReminder: _showGuardianReminder,
+        onGateLocked: _showGateLockedMessage,
+        onTreasureChestTriggered: _handleTreasureChestTriggered,
+        onObstacleHit: _handleObstacleHit,
+        onCoinCollected: _handleCoinCollected,
+        obstaclesEnabled: widget.obstaclesEnabled,
+        treasureQuestionGroups: _chestQuestionGroups,
+      );
+    });
+  }
+
   @override
   void dispose() {
     _countdownTimer.cancel();
-    _game.stopMoving();
+    _game?.stopMoving();
     super.dispose();
   }
 
@@ -203,7 +224,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
     if (!mounted ||
         _timerExpired ||
         _returningToMap ||
-        _game.fsm.gateState == GateState.unlocked) {
+        _game!.fsm.gateState == GateState.unlocked) {
       return;
     }
     final next = _remainingSeconds - 1;
@@ -215,14 +236,14 @@ class _AdventureScreenState extends State<AdventureScreen> {
     if (!mounted ||
         _timerExpired ||
         _returningToMap ||
-        _game.fsm.gateState == GateState.unlocked) {
+        _game!.fsm.gateState == GateState.unlocked) {
       return;
     }
     _timerExpired = true;
     _returningToMap = true;
     _countdownTimer.cancel();
-    _game.stopMoving();
-    _game.pauseEngine();
+    _game!.stopMoving();
+    _game!.pauseEngine();
 
     if (_quizDialogVisible) {
       Navigator.of(context).pop();
@@ -293,15 +314,116 @@ class _AdventureScreenState extends State<AdventureScreen> {
   }
 
   void _handleGateTriggered() {
-    if (_showingQuiz || _returningToMap) return;
+    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
+    final gateState = _game!.fsm.gateState;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (!mounted) return;
+      if (gateState == GateState.locked) {
         unawaited(_showQuiz(
           mode: AdventureQuizMode.finalGate,
           questions: _gateQuestions,
         ));
+      } else if (gateState == GateState.hasKey) {
+        unawaited(_showGatePuzzleDialog());
       }
     });
+  }
+
+  void _showGuardianReminder() {
+    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('guardian-reminder'),
+        backgroundColor: Colors.teal[700],
+        content: const Text(
+            'Kamu sudah punya Kunci Gerbang! Lanjutkan ke Pintu Gerbang di depan untuk membukanya.'),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _showGateLockedMessage() {
+    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey('gate-locked-message'),
+        backgroundColor: Colors.red[700],
+        content: const Text(
+            'Gerbang terkunci! Jawab ujian Ustadz terlebih dahulu untuk mendapatkan Kunci Gerbang.'),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Future<void> _showGatePuzzleDialog() async {
+    if (_gatePuzzleDialogOpen || _returningToMap || _pauseDialogOpen) return;
+    _gatePuzzleDialogOpen = true;
+    final rukunList = BankSoal.urutanRukun(widget.pulauId);
+    if (rukunList.isEmpty) {
+      _gatePuzzleDialogOpen = false;
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => _GatePuzzleDialog(
+        pulauId: widget.pulauId,
+        rukunSteps: rukunList,
+        onCompleted: (passed) {
+          Navigator.pop(dialogContext);
+          _game!.completeGatePuzzle(passed);
+          if (passed) {
+            _countdownTimer.cancel();
+          } else {
+            // Show message when puzzle fails (3 attempts used)
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                key: const ValueKey('gate-puzzle-failed'),
+                backgroundColor: Colors.red[700],
+                content: const Text(
+                    'Kesempatan habis! Kamu didorong mundur dari gerbang. Coba lagi dengan lebih teliti.'),
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          }
+          _gatePuzzleDialogOpen = false;
+          if (passed && mounted) {
+            _handleGateOpened();
+          }
+        },
+      ),
+    );
+    _gatePuzzleDialogOpen = false;
+  }
+
+  Future<void> _handleGateOpened() async {
+    await _saveAdventureProgress(
+      AdventureQuizResult(
+        passed: true,
+        skor: 100,
+        nyawa: _nyawa,
+        jumlahBenar: 9,
+        totalQuestions: 9,
+        stars: 3,
+        completedAll: true,
+        perfect: true,
+      ),
+    );
+    if (!mounted) return;
+    _game!.stopMoving();
+    setState(() => _returningToMap = true);
+    await _showCompletionAndContinue(
+      AdventureQuizResult(
+        passed: true,
+        skor: 100,
+        nyawa: _nyawa,
+        jumlahBenar: 9,
+        totalQuestions: 9,
+        stars: 3,
+        completedAll: true,
+        perfect: true,
+      ),
+    );
   }
 
   void _handleTreasureChestTriggered(TreasureChestComponent chest) {
@@ -331,7 +453,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
     }
     if (_timerExpired) {
       _showingQuiz = false;
-      _game.pauseEngine();
+      _game!.pauseEngine();
       return;
     }
     setState(() => _nyawa = nyawa);
@@ -342,12 +464,12 @@ class _AdventureScreenState extends State<AdventureScreen> {
       _quizDialogVisible = false;
       if (!mounted) return;
       _showingQuiz = false;
-      _game.cancelQuiz();
-      if (_timerExpired) _game.pauseEngine();
+      _game!.cancelQuiz();
+      if (_timerExpired) _game!.pauseEngine();
       return;
     }
 
-    _game.pauseEngine();
+    _game!.pauseEngine();
     _quizDialogVisible = true;
     final result = await showDialog<AdventureQuizResult>(
       context: context,
@@ -368,45 +490,42 @@ class _AdventureScreenState extends State<AdventureScreen> {
     if (_timerExpired) {
       _showingQuiz = false;
       if (chest != null) {
-        _game.cancelTreasureChest(chest);
+        _game!.cancelTreasureChest(chest);
       } else {
-        _game.cancelQuiz();
+        _game!.cancelQuiz();
       }
-      _game.pauseEngine();
+      _game!.pauseEngine();
       return;
     }
 
-    _game.resumeEngine();
+    _game!.resumeEngine();
     _showingQuiz = false;
 
     if (chest != null) {
       if (result == null) {
-        _game.cancelTreasureChest(chest);
+        _game!.cancelTreasureChest(chest);
       } else {
         setState(() => _nyawa = result.nyawa);
-        _game.completeTreasureChest(chest);
+        _game!.completeTreasureChest(chest);
       }
       return;
     }
 
     if (result == null) {
-      _game.cancelQuiz();
+      _game!.cancelQuiz();
       return;
     }
 
     setState(() => _nyawa = result.nyawa);
-    _game.completeQuiz(
+    _game!.completeQuiz(
       result.skor,
       jumlahBenar: result.jumlahBenar,
     );
-    if (_game.fsm.gateState == GateState.unlocked) {
-      _countdownTimer.cancel();
-    }
     await _saveAdventureProgress(result);
     if (!mounted) return;
     if (!result.passed) {
       final message = result.completedAll
-          ? 'Kamu menjawab ${result.jumlahBenar}/9 benar. Minimal 6 benar untuk membuka gerbang pulau berikutnya!'
+          ? 'Ujian tidak lulus (${result.jumlahBenar}/9 benar). Minimal 3 benar untuk mendapatkan Kunci Gerbang. Silakan coba ujian Ustadz lagi!'
           : _pesanNyawaHabis;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -418,12 +537,151 @@ class _AdventureScreenState extends State<AdventureScreen> {
       return;
     }
 
-    _game.stopMoving();
-    setState(() => _returningToMap = true);
+    // Quiz lulus - pemain mendapatkan Kunci Gerbang (gateState = hasKey)
+    _game!.stopMoving();
     if (!mounted) return;
     if (result.perfect) await _showPerfectTrophyDialog();
     if (!mounted) return;
-    await _showCompletionAndContinue(result);
+    await _showKeyObtainedDialog(result);
+  }
+
+  Future<void> _showKeyObtainedDialog(AdventureQuizResult result) async {
+    final starsText = result.stars == 3
+        ? '3 Bintang + Piala Penghargaan!'
+        : '${result.stars} Bintang';
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('adventure-key-obtained-dialog'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text(
+          '🔑 Kunci Gerbang Didapatkan!',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              'Skor: ${result.jumlahBenar}/9 benar',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              starsText,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Selamat! Kamu lulus ujian Ustadz dan mendapatkan 🔑 Kunci Gerbang! Sekarang melangkahlah ke Pintu Gerbang untuk membukanya.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPauseDialog() {
+    if (_pauseDialogOpen) return;
+    _pauseDialogOpen = true;
+    _game!.pauseEngine();
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('adventure-pause-dialog'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        backgroundColor: Colors.teal[50],
+        title: const Text(
+          '⏸️ Jeda Petualangan',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              key: const ValueKey('pause-resume'),
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _pauseDialogOpen = false;
+                _game!.resumeEngine();
+              },
+              icon: const Icon(Icons.play_arrow_rounded, color: Colors.green),
+              label: const Text(
+                '▶️ Lanjutkan',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green[50],
+                foregroundColor: Colors.green[900],
+                minimumSize: const Size(double.infinity, 48),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              key: const ValueKey('pause-restart'),
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _pauseDialogOpen = false;
+                _game!.resumeEngine();
+                _restartIsland();
+              },
+              icon: const Icon(Icons.restart_alt_rounded, color: Colors.amber),
+              label: const Text(
+                '🔄 Mulai dari Awal',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.amber[50],
+                foregroundColor: Colors.amber[900],
+                minimumSize: const Size(double.infinity, 48),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              key: const ValueKey('pause-exit'),
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _pauseDialogOpen = false;
+                _game!.resumeEngine();
+                _returnToMap();
+              },
+              icon: const Icon(Icons.home_rounded, color: Colors.red),
+              label: const Text(
+                '🏠 Keluar',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red[50],
+                foregroundColor: Colors.red[900],
+                minimumSize: const Size(double.infinity, 48),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    ).whenComplete(() {
+      if (mounted) _pauseDialogOpen = false;
+    });
   }
 
   Future<void> _showNyawaHabisDialog() async {
@@ -540,12 +798,20 @@ class _AdventureScreenState extends State<AdventureScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_game == null) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: CircularProgressIndicator(color: Colors.amber),
+        ),
+      );
+    }
     final padding = MediaQuery.paddingOf(context);
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          Positioned.fill(child: GameWidget(game: _game)),
+          Positioned.fill(child: GameWidget(game: _game!)),
           Positioned(
             top: padding.top + 12,
             left: padding.left + 12,
@@ -556,25 +822,18 @@ class _AdventureScreenState extends State<AdventureScreen> {
           ),
           Positioned(
             top: padding.top + 12,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: _AdventureTimerCapsule(
-                  key: const ValueKey('adventure-timer'),
-                  remainingSeconds: _remainingSeconds,
-                  isUrgent: _remainingSeconds < 30,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: padding.top + 12,
             right: padding.right + 12,
             child: IgnorePointer(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _HudButton(
+                    icon: Icons.pause_circle_filled_rounded,
+                    onPressed: _returningToMap || _pauseDialogOpen
+                        ? () {}
+                        : () => _showPauseDialog(),
+                  ),
+                  const SizedBox(width: 8),
                   _HudStatCapsule(
                     key: const ValueKey('adventure-coins'),
                     emoji: '🪙',
@@ -595,6 +854,20 @@ class _AdventureScreenState extends State<AdventureScreen> {
             ),
           ),
           Positioned(
+            top: padding.top + 12,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: _AdventureTimerCapsule(
+                  key: const ValueKey('adventure-timer'),
+                  remainingSeconds: _remainingSeconds,
+                  isUrgent: _remainingSeconds < 30,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
             bottom: padding.bottom + 18,
             left: padding.left + 18,
             child: IgnorePointer(
@@ -603,14 +876,14 @@ class _AdventureScreenState extends State<AdventureScreen> {
                 children: [
                   _HoldControl(
                     icon: Icons.arrow_back_ios_new_rounded,
-                    onStart: () => _game.setMoveLeft(true),
-                    onStop: () => _game.setMoveLeft(false),
+                    onStart: () => _game!.setMoveLeft(true),
+                    onStop: () => _game!.setMoveLeft(false),
                   ),
                   const SizedBox(width: 14),
                   _HoldControl(
                     icon: Icons.arrow_forward_ios_rounded,
-                    onStart: () => _game.setMoveRight(true),
-                    onStop: () => _game.setMoveRight(false),
+                    onStart: () => _game!.setMoveRight(true),
+                    onStop: () => _game!.setMoveRight(false),
                   ),
                 ],
               ),
@@ -621,7 +894,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
             right: padding.right + 18,
             child: IgnorePointer(
               ignoring: _returningToMap,
-              child: _JumpControl(onPressed: _game.jump),
+              child: _JumpControl(onPressed: _game!.jump),
             ),
           ),
         ],
@@ -968,6 +1241,7 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
   Future<void> _answer(int index) async {
     if (_answered || _finished || _questions.isEmpty) return;
     final question = _questions[_index];
+    final qId = question['id']?.toString() ?? '';
     final isCorrect = index == question['jawabanBenar'] as int;
     setState(() {
       _answered = true;
@@ -975,9 +1249,16 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
       if (isCorrect) _benar++;
     });
 
+    // Track wrong / mastered questions for adaptive session
+    if (isCorrect && qId.isNotEmpty) {
+      await _storage.removeMasteredQuestion(widget.pulauId, qId);
+    } else if (!isCorrect && qId.isNotEmpty) {
+      await _storage.recordWrongQuestion(widget.pulauId, qId);
+    }
+
     final int nyawa;
     if (widget.mode == AdventureQuizMode.treasureChest) {
-      nyawa = isCorrect ? await _storage.tambahNyawa(2) : _nyawa;
+      nyawa = isCorrect ? await _storage.tambahNyawa(1) : _nyawa;
     } else {
       nyawa = isCorrect
           ? await _storage.tambahNyawa(1)
@@ -1052,9 +1333,9 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
 
   int get _stars {
     if (widget.mode != AdventureQuizMode.finalGate || !_completedAll) return 0;
-    if (_benar >= 7) return 3;
-    if (_benar >= 4) return 2;
-    if (_benar >= 1) return 1;
+    if (_benar >= 9) return 3;
+    if (_benar >= 6) return 2;
+    if (_benar >= 3) return 1;
     return 0;
   }
 
@@ -1294,10 +1575,10 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
               ),
             ),
           ),
-        ] else if (!passed && _completedAll && _nyawa > 0) ...[
+        ] else         if (!passed && _completedAll && _nyawa > 0) ...[
           const SizedBox(height: 12),
           Text(
-            'Kamu menjawab $_benar/9 benar. Minimal 6 benar untuk membuka gerbang pulau berikutnya!',
+            'Kamu menjawab $_benar/9 benar. Minimal 3 benar untuk mendapatkan Kunci Gerbang!',
             textAlign: TextAlign.center,
           ),
         ],
@@ -1320,6 +1601,234 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
           child: Text(passed ? 'Buka Gerbang' : 'Keluar dari Ujian'),
         ),
       ],
+    );
+  }
+}
+
+class _GatePuzzleDialog extends StatefulWidget {
+  final int pulauId;
+  final List<String> rukunSteps;
+  final ValueChanged<bool> onCompleted;
+
+  const _GatePuzzleDialog({
+    required this.pulauId,
+    required this.rukunSteps,
+    required this.onCompleted,
+  });
+
+  @override
+  State<_GatePuzzleDialog> createState() => _GatePuzzleDialogState();
+}
+
+class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
+  late List<String> _shuffledSteps;
+  late List<bool> _stepSelected;
+  int _currentStepIndex = 0;
+  int _attemptsLeft = 3;
+  bool _puzzleSolved = false;
+  bool _puzzleFailed = false;
+  String? _feedbackMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _shuffledSteps = List<String>.from(widget.rukunSteps)..shuffle();
+    _stepSelected = List<bool>.filled(widget.rukunSteps.length, false);
+  }
+
+  void _handleStepTap(int index) {
+    if (_puzzleSolved || _puzzleFailed || _stepSelected[index]) return;
+    final step = _shuffledSteps[index];
+    final expectedStep = widget.rukunSteps[_currentStepIndex];
+
+    if (step == expectedStep) {
+      setState(() {
+        _stepSelected[index] = true;
+        _currentStepIndex++;
+        _feedbackMessage = null;
+      });
+      if (_currentStepIndex >= widget.rukunSteps.length) {
+        setState(() => _puzzleSolved = true);
+        Future.delayed(const Duration(milliseconds: 600), () {
+          widget.onCompleted(true);
+        });
+      }
+    } else {
+      setState(() {
+        _attemptsLeft--;
+        _feedbackMessage = 'Belum tertib! Coba urutkan dari awal lagi.';
+        _stepSelected = List<bool>.filled(widget.rukunSteps.length, false);
+        _currentStepIndex = 0;
+      });
+      if (_attemptsLeft <= 0) {
+        setState(() => _puzzleFailed = true);
+        Future.delayed(const Duration(milliseconds: 1000), () {
+          widget.onCompleted(false);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      insetPadding: const EdgeInsets.all(24),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.teal[50],
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_outline_rounded,
+              color: Colors.teal,
+              size: 56,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Susun Urutan Rukun',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: Colors.teal,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Pulau ${ProgressionFSM.displayIslandNumber(widget.pulauId)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: Colors.teal[900],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Susun langkah-langkah berikut dengan benar!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.teal[800],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                _attemptsLeft,
+                (index) => const Icon(
+                  Icons.favorite_rounded,
+                  color: Colors.red,
+                  size: 20,
+                ),
+              ),
+            ),
+            if (_feedbackMessage != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber[50],
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber[200]!),
+                ),
+                child: Text(
+                  _feedbackMessage!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.amber[900],
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
+              children: List.generate(_shuffledSteps.length, (index) {
+                final isSelected = _stepSelected[index];
+                return GestureDetector(
+                  onTap: () => _handleStepTap(index),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Colors.green[100]
+                          : Colors.white.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected
+                            ? Colors.green[600]!
+                            : Colors.teal[300]!,
+                        width: 2,
+                      ),
+                    ),
+                    child: Text(
+                      '${_currentStepIndex + 1}. ${_shuffledSteps[index]}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isSelected
+                            ? Colors.green[900]
+                            : Colors.teal[900],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            if (_puzzleSolved) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.green[50],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Urutan benar! Gerbang terbuka!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.green[800],
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+            if (_puzzleFailed) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red[50],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Kesempatan habis. Sentuh ulang Pintu Gerbang untuk mencoba lagi.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.red[800],
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

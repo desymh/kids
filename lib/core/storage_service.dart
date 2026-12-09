@@ -13,6 +13,7 @@ class StorageService {
   static const String keyLencana = 'lencana';
   static const String keyGuruMode = 'guru_mode';
   static const String keySubMateriClaimed = 'claimed_submateri_';
+  static const String keyWrongQuestions = 'wrong_questions_bab_';
 
   static const int totalIslands = 6;
   static const List<int> activeIslandIds = ProgressionFSM.activeIslandIds;
@@ -220,14 +221,14 @@ class StorageService {
 
   Future<bool> isSubMateriClaimed(String subId) async {
     final sp = await SharedPreferences.getInstance();
-    return sp.getBool('${keySubMateriClaimed}$subId') ?? false;
+    return sp.getBool('$keySubMateriClaimed$subId') ?? false;
   }
 
   Future<bool> claimSubMateriReward(String subId) async {
     final alreadyClaimed = await isSubMateriClaimed(subId);
     if (alreadyClaimed) return false;
     final sp = await SharedPreferences.getInstance();
-    await sp.setBool('${keySubMateriClaimed}$subId', true);
+    await sp.setBool('$keySubMateriClaimed$subId', true);
     await tambahNyawa(2);
     return true;
   }
@@ -463,6 +464,29 @@ class StorageService {
     await setTotalPoin(0);
     await setNyawa(defaultNyawa);
     await setTotalBintang(0);
+  }
+
+  Future<List<String>> getWrongQuestionIds(int bab) async {
+    final sp = await SharedPreferences.getInstance();
+    return sp.getStringList('$keyWrongQuestions$bab') ?? [];
+  }
+
+  Future<void> recordWrongQuestion(int bab, String questionId) async {
+    final sp = await SharedPreferences.getInstance();
+    final key = '$keyWrongQuestions$bab';
+    final current = sp.getStringList(key) ?? <String>[];
+    if (!current.contains(questionId)) {
+      current.add(questionId);
+      await sp.setStringList(key, current);
+    }
+  }
+
+  Future<void> removeMasteredQuestion(int bab, String questionId) async {
+    final sp = await SharedPreferences.getInstance();
+    final key = '$keyWrongQuestions$bab';
+    final current = sp.getStringList(key) ?? <String>[];
+    current.remove(questionId);
+    await sp.setStringList(key, current);
   }
 
   LevelState _readLegacyState(SharedPreferences sp, String key) {

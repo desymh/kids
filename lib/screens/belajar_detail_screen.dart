@@ -124,6 +124,10 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
             'assets/images/bg_menu_utama.png',
             key: const ValueKey('materi-detail-background'),
             fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Image.asset(
+              'assets/images/bg_langit_masjid.png',
+              fit: BoxFit.cover,
+            ),
           ),
           SafeArea(
             child: LayoutBuilder(
