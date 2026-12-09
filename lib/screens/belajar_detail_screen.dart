@@ -20,12 +20,14 @@ class BelajarDetailScreen extends StatefulWidget {
   final int babIndex;
   final Map<String, dynamic> bab;
   final int itemIndex;
+  final String subId;
 
   const BelajarDetailScreen({
     super.key,
     required this.babIndex,
     required this.bab,
     this.itemIndex = 0,
+    this.subId = '',
   });
 
   @override
@@ -37,6 +39,19 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
   bool _completing = false;
+  bool _claimed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkClaimStatus();
+  }
+
+  Future<void> _checkClaimStatus() async {
+    if (widget.subId.isEmpty) return;
+    final claimed = await _storage.isSubMateriClaimed(widget.subId);
+    if (mounted) setState(() => _claimed = claimed);
+  }
 
   List<Map<String, dynamic>> get _items =>
       (widget.bab['items'] as List? ?? const [])
@@ -86,9 +101,20 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
 
     setState(() => _completing = true);
     try {
-      final key = 'bab_${widget.bab['bab']}_selesai';
-      await _storage.setProgres(key, true);
-      await _storage.tambahNyawa(2);
+      final subId = widget.subId;
+      final success = await _storage.claimSubMateriReward(subId);
+      if (!success) {
+        if (!mounted) return;
+        setState(() => _completing = false);
+        setState(() => _claimed = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Hadiah untuk sub-materi ini sudah pernah diklaim.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _completing = false);
@@ -221,6 +247,7 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
                                           ),
                                           _BoardFooter(
                                             completing: _completing,
+                                            claimed: _claimed,
                                             onComplete: _completeMaterial,
                                           ),
                                         ],
@@ -273,10 +300,12 @@ class _BelajarDetailScreenState extends State<BelajarDetailScreen> {
 
 class _BoardFooter extends StatelessWidget {
   final bool completing;
+  final bool claimed;
   final VoidCallback onComplete;
 
   const _BoardFooter({
     required this.completing,
+    required this.claimed,
     required this.onComplete,
   });
 
@@ -286,9 +315,9 @@ class _BoardFooter extends StatelessWidget {
       height: 52,
       child: ElevatedButton(
         key: const ValueKey('complete-material-button'),
-        onPressed: completing ? null : onComplete,
+        onPressed: completing || claimed ? null : onComplete,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _emerald,
+          backgroundColor: claimed ? const Color(0xFF9CB7AA) : _emerald,
           foregroundColor: Colors.white,
           elevation: 5,
           shadowColor: const Color(0xFF087A43),
@@ -306,14 +335,14 @@ class _BoardFooter extends StatelessWidget {
                   strokeWidth: 2.5,
                 ),
               )
-            : const Row(
+            : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.check_circle_rounded, size: 23),
                   SizedBox(width: 9),
                   Flexible(
                     child: Text(
-                      'Selesai Belajar (+2 ❤️ Nyawa)',
+                      claimed ? 'Sudah Diklaim ✅' : 'Klaim Hadiah (+2 ❤️ Nyawa)',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,

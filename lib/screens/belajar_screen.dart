@@ -157,6 +157,7 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
   }
 
   Future<void> _openMateri(int itemIndex) async {
+    final item = _items[itemIndex];
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -164,6 +165,7 @@ class _SubMateriListScreenState extends State<SubMateriListScreen> {
           babIndex: widget.babIndex,
           bab: widget.bab,
           itemIndex: itemIndex,
+          subId: item['subId']?.toString() ?? '',
         ),
       ),
     );

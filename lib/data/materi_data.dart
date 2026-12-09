@@ -1,826 +1,1044 @@
 class MateriData {
   static final List<Map<String, dynamic>> _allBabBelajar = [
+    // ========================================================================
+    // BAB 1: AQIDAH
+    // ========================================================================
     {
       'bab': 1,
-      'judul': 'Bab 1: Pondasi Islam',
-      'subjudul': 'Syahadat, Rukun Iman & Rukun Islam',
+      'judul': 'Bab 1: Aqidah',
+      'subjudul': 'Rukun Islam, Rukun Iman, & Kalimat Tauhid',
       'items': [
+        // Sub 1: bab1_sub1 - Rukun Islam yang 5 (5 kartu slide)
         {
-          'judulKartu': 'Dua Kalimat Syahadat & Maknanya',
+          'id': 'bab1_sub1_1',
+          'subId': 'bab1_sub1',
+          'judulKartu': '1. Syahadat',
           'teksArab':
               'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ',
           'teksLatin':
               "Asyhadu an laa ilaaha illallaah, wa asyhadu anna Muhammadar Rasuulullaah.",
           'arti':
               'Aku bersaksi bahwa tidak ada Tuhan selain Allah, dan aku bersaksi bahwa Nabi Muhammad adalah utusan Allah.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Apa itu Syahadat?',
-              'isiPenjelasan':
-                  'Syahadat adalah kalimat persaksian dan janji setia seorang muslim, sekaligus pintu gerbang pertama masuk ke dalam agama Islam.',
-            },
-            {
-              'judulPoin': 'Makna Syahadat Tauhid (Laa ilaaha illallaah)',
-              'isiPenjelasan':
-                  'Menurut kitab Safinatun Najah, artinya tidak ada Tuhan yang berhak disembah dengan sebenarnya di alam semesta ini kecuali hanya Allah SWT.',
-            },
-            {
-              'judulPoin': 'Makna Syahadat Rasul (Muhammadar Rasuulullaah)',
-              'isiPenjelasan':
-                  'Artinya kita meyakini sepenuh hati bahwa Nabi Muhammad SAW adalah utusan Allah yang wajib kita cintai dan teladani ajarannya.',
-            },
-          ],
+          'penjelasanAnak':
+              'Syahadat adalah janji setia kita sebagai Muslim. Kalimat pertama berarti tiada Tuhan yang berhak disembah selain Allah. Kalimat kedua berarti Nabi Muhammad SAW adalah utusan Allah yang ajarannya harus kita ikuti.',
         },
         {
-          'judulKartu': '5 Rukun Islam (Safinatun Najah)',
+          'id': 'bab1_sub1_2',
+          'subId': 'bab1_sub1',
+          'judulKartu': '2. Mendirikan Shalat',
           'teksArab':
-              'أَرْكَانُ الإِسْلَامِ خَمْسَةٌ: شَهَادَةُ أَنْ لَا إِلَهَ إِلَّا اللهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللهِ، وَإِقَامُ الصَّلَاةِ، وَإِيتَاءُ الزَّكَاةِ، وَصَوْمُ رَمَضَانَ، وَحَجُّ البَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا',
-          'teksLatin':
-              "Arkaanul Islaami khamsatun: Syahaadatu an laa ilaaha illallaahu wa anna Muhammadar Rasuulullaahi, wa iqaamish shalaati, wa iitaa'iz zakaati, wa shaumi Ramadhaana, wa hajjul baiti manistathaa'a ilaihi sabiilaa.",
-          'arti':
-              'Rukun Islam itu ada lima: bersaksi tiada Tuhan selain Allah dan Nabi Muhammad utusan Allah, mendirikan shalat, menunaikan zakat, berpuasa Ramadhan, dan berhaji ke Baitullah bagi yang mampu.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': '1. Mengucapkan Dua Kalimat Syahadat',
-              'isiPenjelasan':
-                  'Meyakini dalam hati dan mengucapkan dengan lisan bahwa tiada Tuhan selain Allah dan Nabi Muhammad SAW adalah utusan Allah.',
-            },
-            {
-              'judulPoin': '2. Mendirikan Shalat',
-              'isiPenjelasan':
-                  'Melaksanakan shalat wajib 5 waktu sehari semalam (Subuh 2, Dzuhur 4, Ashar 4, Maghrib 3, dan Isya 4 rakaat) sebagai tiang agama.',
-            },
-            {
-              'judulPoin': '3. Menunaikan Zakat',
-              'isiPenjelasan':
-                  'Mengeluarkan sebagian harta tertentu seperti Zakat Fitrah di bulan Ramadhan untuk membersihkan jiwa dan membantu orang yang berhak menerimanya.',
-            },
-            {
-              'judulPoin': '4. Puasa di Bulan Ramadhan',
-              'isiPenjelasan':
-                  'Menahan diri dari makan, minum, dan hal yang membatalkan puasa sejak terbit fajar hingga terbenam matahari selama bulan Ramadhan.',
-            },
-            {
-              'judulPoin': '5. Ibadah Haji bagi yang Mampu',
-              'isiPenjelasan':
-                  "Pergi beribadah ke Baitullah (Ka'bah) di kota Makkah bagi umat Islam yang mampu secara biaya, kesehatan fisik, dan keamanan perjalanan.",
-            },
-          ],
+              'وَإِقَامُ الصَّلاَةِ',
+          'teksLatin': 'Wa iqaamish shalaati.',
+          'arti': 'Dan mendirikan shalat.',
+          'penjelasanAnak':
+              'Mendirikan shalat berarti melaksanakan shalat lima waktu dengan sempurna. Shalat adalah tiang agama yang menghubungkan kita langsung dengan Allah.',
         },
         {
-          'judulKartu': '6 Rukun Iman (Safinatun Najah)',
+          'id': 'bab1_sub1_3',
+          'subId': 'bab1_sub1',
+          'judulKartu': '3. Menunaikan Zakat',
           'teksArab':
-              'أَرْكَانُ الإِيمَانِ سِتَّةٌ: أَنْ تُؤْمِنَ بِاللهِ، وَمَلَائِكَتِهِ، وَكُتُبِهِ، وَرُسُلِهِ، وَاليَوْمِ الآخِرِ، وَبِالقَدَرِ خَيْرِهِ وَشَرِّهِ مِنَ اللهِ تَعَالَى',
+              'وَإِيتَاءُ الزَّكَاةِ',
+          'teksLatin': 'Wa iitaa\'iz zakaati.',
+          'arti': 'Dan menunaikan zakat.',
+          'penjelasanAnak':
+              'Zakat adalah mengeluarkan sebagian harta kita untuk orang yang berhak menerimanya, seperti fakir miskin. Zakat membersihkan harta dan jiwa kita dari kekirian.',
+        },
+        {
+          'id': 'bab1_sub1_4',
+          'subId': 'bab1_sub1',
+          'judulKartu': '4. Puasa Ramadhan',
+          'teksArab':
+              'وَصَوْمُ رَمَضَانَ',
+          'teksLatin': 'Wa shaumi Ramadhaana.',
+          'arti': 'Dan berpuasa di bulan Ramadhan.',
+          'penjelasanAnak':
+              'Puasa adalah menahan diri dari makan, minum, dan hal yang membatalkan puasa dari fajar hingga maghrib. Puasa di bulan Ramadhan wajib bagi setiap Muslim yang mampu.',
+        },
+        {
+          'id': 'bab1_sub1_5',
+          'subId': 'bab1_sub1',
+          'judulKartu': '5. Haji ke Baitullah bagi yang mampu',
+          'teksArab':
+              'وَحَجُّ البَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا',
+          'teksLatin': 'Wa hajjul baiti manistathaa\'a ilaihi sabiilaa.',
+          'arti': 'Dan berhaji ke Baitullah bagi yang mampu.',
+          'penjelasanAnak':
+              'Haji adalah perjalanan ibadah ke Baitullah (Ka\'bah) di Mekah. Haji wajib bagi Muslim yang mampu secara biaya, kesehatan, dan keamanan perjalanan paling tidak sekali seumur hidup.',
+        },
+        // Sub 2: bab1_sub2 - Rukun Iman yang 6 (6 kartu slide)
+        {
+          'id': 'bab1_sub2_1',
+          'subId': 'bab1_sub2',
+          'judulKartu': '1. Iman kepada Allah',
+          'teksArab':
+              'أَنْ تُؤْمِنَ بِاللهِ',
+          'teksLatin': 'An tu\'mina billaahi.',
+          'arti': 'Beriman kepada Allah.',
+          'penjelasanAnak':
+              'Beriman kepada Allah berarti percaya sepenuh hati bahwa Allah ada, Maha Esa, Pencipta seluruh alam, dan tidak ada yang serupa dengan-Nya.',
+        },
+        {
+          'id': 'bab1_sub2_2',
+          'subId': 'bab1_sub2',
+          'judulKartu': '2. Iman kepada Malaikat-Nya',
+          'teksArab':
+              'وَمَلَائِكَتِهِ',
+          'teksLatin': 'Wa malaa\'ikatihi.',
+          'arti': 'Dan beriman kepada malaikat-malaikat-Nya.',
+          'penjelasanAnak':
+              'Malaikat adalah makhluk yang diciptakan Allah dari cahaya. Mereka selalu taat dan tidak pernah melanggar perintah Allah. Contohnya Jibril, Mikail, dan Izrail.',
+        },
+        {
+          'id': 'bab1_sub2_3',
+          'subId': 'bab1_sub2',
+          'judulKartu': '3. Iman kepada Kitab-kitab-Nya',
+          'teksArab':
+              'وَكُتُبِهِ',
+          'teksLatin': 'Wa kutubihi.',
+          'arti': 'Dan beriman kepada kitab-kitab-Nya.',
+          'penjelasanAnak':
+              'Allah menurunkan kitab suci sebagai pedoman hidup. Ada empat kitab utama: Taurat, Zabur, Injil, dan Al-Qur\'an yang menjadi kitab terakhir.',
+        },
+        {
+          'id': 'bab1_sub2_4',
+          'subId': 'bab1_sub2',
+          'judulKartu': '4. Iman kepada Rasul-rasul-Nya',
+          'teksArab':
+              'وَرُسُلِهِ',
+          'teksLatin': 'Wa rusulihi.',
+          'arti': 'Dan beriman kepada rasul-rasul-Nya.',
+          'penjelasanAnak':
+              'Rasul adalah manusia yang diutus Allah untuk membimbing umatnya. Ada 25 nabi dan rasul yang wajib kita kenali, mulai Nabi Adam hingga Nabi Muhammad SAW.',
+        },
+        {
+          'id': 'bab1_sub2_5',
+          'subId': 'bab1_sub2',
+          'judulKartu': '5. Iman kepada Hari Akhir',
+          'teksArab':
+              'وَالْيَوْمِ الْآخِرِ',
+          'teksLatin': 'Wal yaumil aakhiri.',
+          'arti': 'Dan beriman kepada Hari Akhir.',
+          'penjelasanAnak':
+              'Hari Akhir adalah hari Kiamat ketika dunia berakhir. Pada hari itu semua manusia dibangkitkan dari kubur untuk diberi balasan sesuai amalnya di dunia.',
+        },
+        {
+          'id': 'bab1_sub2_6',
+          'subId': 'bab1_sub2',
+          'judulKartu': '6. Iman kepada Takdir baik dan buruk',
+          'teksArab':
+              'وَبِالْقَدَرِ خَيْرِهِ وَشَرِّهِ مِنَ اللهِ تَعَالَى',
           'teksLatin':
-              "Arkaanul Iimaani sittatun: An tu'mina billaahi, wa malaa'ikatihi, wa kutubihi, wa rusulihi, wal yaumil aakhiri, wa bil qadari khairihi wa syarrihi minallaahi ta'aalaa.",
-          'arti':
-              "Rukun Iman itu ada enam: beriman kepada Allah, malaikat-malaikat-Nya, kitab-kitab-Nya, rasul-rasul-Nya, Hari Akhir, dan takdir baik maupun buruk dari Allah Ta'ala.",
-          'poinPenjelasan': [
-            {
-              'judulPoin': '1. Iman kepada Allah SWT',
-              'isiPenjelasan':
-                  'Percaya sepenuh hati bahwa Allah itu ada, Maha Esa, Pencipta seluruh alam semesta, tidak beranak dan tidak diperanakkan, serta tidak menyerupai makhluk apa pun.',
-            },
-            {
-              'judulPoin': '2. Iman kepada Malaikat Allah',
-              'isiPenjelasan':
-                  'Percaya bahwa malaikat diciptakan dari cahaya dan selalu taat kepada Allah. Ada 10 malaikat wajib diketahui: Jibril, Mikail, Israfil, Izrail, Munkar, Nakir, Raqib, Atid, Malik, dan Ridwan.',
-            },
-            {
-              'judulPoin': '3. Iman kepada Kitab-Kitab Allah',
-              'isiPenjelasan':
-                  "Percaya bahwa Allah menurunkan kitab suci sebagai pedoman hidup manusia, yaitu 4 kitab wajib: Taurat (Nabi Musa AS), Zabur (Nabi Dawud AS), Injil (Nabi Isa AS), dan Al-Qur'an (Nabi Muhammad SAW).",
-            },
-            {
-              'judulPoin': '4. Iman kepada Rasul-Rasul Allah',
-              'isiPenjelasan':
-                  'Percaya bahwa Allah mengutus para nabi dan rasul untuk membimbing manusia. Ada 25 nabi dan rasul yang wajib diketahui, mulai Nabi Adam AS hingga Nabi Muhammad SAW.',
-            },
-            {
-              'judulPoin': '5. Iman kepada Hari Akhir (Kiamat)',
-              'isiPenjelasan':
-                  'Percaya bahwa dunia akan berakhir pada Hari Kiamat, lalu manusia dibangkitkan untuk dihitung amalnya (yaumul hisab) dan mendapat balasan surga atau neraka.'
-            },
-            {
-              'judulPoin': '6. Iman kepada Qadha dan Qadar',
-              'isiPenjelasan':
-                  'Percaya bahwa segala ketetapan baik (sehat, juara) maupun ujian buruk (sakit, gagal) berasal dari kehendak Allah SWT, sehingga kita selalu bersyukur dan bersabar.',
-            },
-          ],
+              'Wa bil qadari khairihi wa syarrihi minallaahi ta\'aalaa.',
+          'arti': 'Dan beriman kepada takdir baik dan buruk dari Allah.',
+          'penjelasanAnak':
+              'Takdir adalah keputusan Allah yang sudah ditetapkan sebelum dunia tercipta. Kita percaya segala yang terjadi, baik maupun ujian, adalah dari kehendak Allah, jadi kita bersyukur dan bersabar.',
+        },
+        // Sub 3: bab1_sub3 - Makna Kalimat Tauhid (1 kartu slide)
+        {
+          'id': 'bab1_sub3_1',
+          'subId': 'bab1_sub3',
+          'judulKartu': '1. Makna Laa ilaaha illallah',
+          'teksArab':
+              'لَا إِلَهَ إِلَّا اللهُ',
+          'teksLatin': 'Laa ilaaha illallaah.',
+          'arti': 'Tidak ada Tuhan selain Allah.',
+          'penjelasanAnak':
+              'Kalimat Tauhid ini berarti hanya Allah saja yang berhak disembah. Kita tidak boleh menyembah berhala, patung, atau makhluk lain selain Allah.',
         },
       ],
     },
+    // ========================================================================
+    // BAB 2: THAHARAH (BERSUCI)
+    // ========================================================================
     {
       'bab': 2,
       'judul': 'Bab 2: Thaharah (Bersuci)',
-      'subjudul': 'Air Suci, 3 Jenis Najis & Wudhu',
+      'subjudul': 'Rukun Wudhu, Pembatal Wudhu, Tayamum, Najis, & Air',
       'items': [
+        // Sub 1: bab2_sub1 - Rukun Wudhu yang 6 (6 kartu slide)
         {
-          'judulKartu': 'Air Suci Menyucikan (Air Mutlak)',
+          'id': 'bab2_sub1_1',
+          'subId': 'bab2_sub1',
+          'judulKartu': '1. Niat',
           'teksArab':
-              'الْمَاءُ الطَّهُورُ هُوَ الطَّاهِرُ فِي نَفْسِهِ الْمُطَهِّرُ لِغَيْرِهِ',
+              'نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْاَصْغَرِ',
           'teksLatin':
-              "Al-maa'uth thahuuru huwath thaahiru fii nafsihi al-muthahhiru lighairihi.",
-          'arti':
-              'Air yang menyucikan (air mutlak) adalah air yang suci pada dirinya sendiri dan dapat menyucikan benda lain.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Apa itu Thaharah?',
-              'isiPenjelasan':
-                  'Thaharah artinya bersuci dari hadas dan najis. Sebelum beribadah seperti shalat, tubuh, pakaian, dan tempat kita wajib suci terlebih dahulu.',
-            },
-            {
-              'judulPoin': '7 Macam Air Suci Menyucikan',
-              'isiPenjelasan':
-                  'Air alami yang sah dipakai berwudhu dan mencuci najis ada 7, yaitu air hujan, air laut, air sungai, air sumur, air mata air, air salju, dan air embun.',
-            },
-            {
-              'judulPoin': 'Air yang Tidak Sah untuk Wudhu',
-              'isiPenjelasan':
-                  'Air suci yang sudah tercampur benda lain hingga berubah rasa, warna, atau baunya (seperti air teh, kopi, susu, atau air sabun) suci diminum tetapi tidak sah untuk berwudhu.',
-            },
-          ],
+              "Nawaitul wudhuu'a liraf'il hadatsil ashghar.",
+          'arti': 'Saya niat berwudhu untuk menghilangkan hadas kecil.',
+          'penjelasanAnak':
+              'Niat adalah keinginan di hati untuk berwudhu karena Allah. Niat dilakukan di hati, tidak perlu diucapkan dengan lisan.',
         },
         {
-          'judulKartu': '3 Jenis Najis & Cara Menyucikannya (Safinatun Najah)',
+          'id': 'bab2_sub1_2',
+          'subId': 'bab2_sub1',
+          'judulKartu': '2. Membasuh Wajah',
           'teksArab':
-              'النَّجَاسَاتُ ثَلَاثٌ: مُغَلَّظَةٌ، وَمُخَفَّفَةٌ، وَمُتَوَسِّطَةٌ',
-          'teksLatin':
-              "An-najaasaatu tsalaatsun: mughallazhatun, wa mukhaffafatun, wa mutawassithatun.",
-          'arti':
-              'Najis itu terbagi menjadi tiga jenis: najis berat (mughallazhah), najis ringan (mukhaffafah), dan najis sedang (mutawassithah).',
-          'poinPenjelasan': [
-            {
-              'judulPoin': '1. Najis Mukhaffafah (Najis Ringan)',
-              'isiPenjelasan':
-                  'Contohnya air kencing bayi laki-laki berumur di bawah 2 tahun yang hanya minum ASI. Cara menyucikannya: cukup dilap lalu dipercikkan air suci secara merata.',
-            },
-            {
-              'judulPoin': '2. Najis Mutawassithah (Najis Sedang)',
-              'isiPenjelasan':
-                  'Contohnya kotoran manusia/hewan, kencing biasa, darah, nanah, dan bangkai. Cara menyucikannya: hilangkan wujud kotorannya lalu basuh air mengalir hingga hilang warna, bau, dan rasanya.',
-            },
-            {
-              'judulPoin': '3. Najis Mughallazhah (Najis Berat)',
-              'isiPenjelasan':
-                  'Contohnya air liur atau sentuhan basah anjing dan babi. Cara menyucikannya: wajib dibasuh air suci sebanyak 7 kali, dan salah satunya dicampur dengan tanah/debu suci.',
-            },
-          ],
+              'وَإِغْسَالَ الْوَجْهِ',
+          'teksLatin': 'Wa ighsaalahal wajh.',
+          'arti': 'Dan membasuh wajah.',
+          'penjelasanAnak':
+              'Membasuh seluruh wajah dari batas tumbuh rambut sampai bawah dagu, dan dari telinga kanan ke telinga kiri, tidak ada kulit yang kering.',
         },
         {
-          'judulKartu': '6 Rukun Wudhu & Niatnya (Safinatun Najah)',
+          'id': 'bab2_sub1_3',
+          'subId': 'bab2_sub1',
+          'judulKartu': '3. Membasuh Kedua Tangan hingga Siku',
           'teksArab':
-              'نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْاَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى',
-          'teksLatin':
-              "Nawaitul wudhuu'a liraf'il hadatsil ashghari fardhan lillaahi ta'aalaa.",
-          'arti':
-              "Saya niat berwudhu untuk menghilangkan hadas kecil fardhu karena Allah Ta'ala.",
-          'poinPenjelasan': [
-            {
-              'judulPoin': '1. Niat di Dalam Hati',
-              'isiPenjelasan':
-                  'Menyengaja berwudhu karena Allah SWT tepat bersamaan saat pertama kali air membasuh kulit wajah.',
-              'gambarGerakan': 'assets/images/wudhu_1_niat.png',
-            },
-            {
-              'judulPoin': '2. Membasuh Seluruh Wajah',
-              'isiPenjelasan':
-                  'Membasuh seluruh permukaan wajah dari batas tumbuh rambut kepala hingga bawah dagu, dan dari telinga kanan ke telinga kiri.',
-              'gambarGerakan': 'assets/images/wudhu_5_muka.png',
-            },
-            {
-              'judulPoin': '3. Membasuh Kedua Tangan sampai Siku',
-              'isiPenjelasan':
-                  'Membasuh kedua tangan dari ujung jari hingga melewati kedua siku secara merata tanpa penghalang di kulit/kuku.',
-              'gambarGerakan': 'assets/images/wudhu_6_tangan.png',
-            },
-            {
-              'judulPoin': '4. Mengusap Sebagian Kepala',
-              'isiPenjelasan':
-                  'Mengusapkan tangan yang basah ke sebagian kulit kepala atau rambut di batas kepala.',
-              'gambarGerakan': 'assets/images/wudhu_7_kepala.png',
-            },
-            {
-              'judulPoin': '5. Membasuh Kedua Kaki sampai Mata Kaki',
-              'isiPenjelasan':
-                  'Membasuh kedua telapak kaki beserta sela jari hingga melewati kedua mata kaki secara merata.',
-              'gambarGerakan': 'assets/images/wudhu_9_kaki.png',
-            },
-            {
-              'judulPoin': '6. Tertib (Berurutan)',
-              'isiPenjelasan':
-                  'Melakukan seluruh rukun wudhu secara berurutan dari nomor 1 sampai 5 tanpa boleh dibolak-balik atau dilompati.',
-              'galeriGerakan': [
-                'assets/images/wudhu_1_niat.png',
-                'assets/images/wudhu_5_muka.png',
-                'assets/images/wudhu_6_tangan.png',
-                'assets/images/wudhu_7_kepala.png',
-                'assets/images/wudhu_9_kaki.png',
-              ],
-            },
-          ],
+              'وَإِغْسَالَ الْيَدَيْنِ إِلَى الْمَنَاكِبِ',
+          'teksLatin': 'Wa ighsaalal yadaiy ailaal manakib.',
+          'arti': 'Dan membasuh kedua tangan hingga siku.',
+          'penjelasanAnak':
+              'Membasuh tangan kanan lalu kiri dari ujung jari sampai melewati siku. Pastikan tidak ada kuku atau kulit yang tertutup lakukan karet atau lilin.',
         },
         {
-          'judulKartu': 'Tata Cara Wudhu & Gerakannya',
+          'id': 'bab2_sub1_4',
+          'subId': 'bab2_sub1',
+          'judulKartu': '4. Mengusap Sebagian Kepala',
           'teksArab':
-              'نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْاَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى',
-          'teksLatin':
-              "Nawaitul wudhuu'a liraf'il hadatsil ashghari fardhan lillaahi ta'aalaa.",
-          'arti':
-              "Saya niat berwudhu untuk menghilangkan hadas kecil fardhu karena Allah Ta'ala.",
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Niat di Dalam Hati',
-              'isiPenjelasan':
-                  'Berniat di dalam hati karena Allah SWT ketika air pertama kali membasuh wajah.',
-              'gambarGerakan': 'assets/images/wudhu_1_niat.png',
-              'jenisGerakan': 'Wajib',
-              'bacaanArab':
-                  'نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْاَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى',
-              'artiBacaan':
-                  "Saya niat berwudhu untuk menghilangkan hadas kecil fardhu karena Allah Ta'ala.",
-              'keteranganBacaan': 'Niat cukup di dalam hati.',
-            },
-            {
-              'judulPoin': 'Membasuh Telapak Tangan',
-              'isiPenjelasan':
-                  'Membasuh kedua telapak tangan hingga bersih sebelum membasuh wajah.',
-              'gambarGerakan': 'assets/images/wudhu_2_telapak_tangan.png',
-              'jenisGerakan': 'Sunnah',
-            },
-            {
-              'judulPoin': 'Berkumur',
-              'isiPenjelasan':
-                  'Berkumur tiga kali dengan air secukupnya. Berkumur tidak wajib ketika sedang berpuasa.',
-              'gambarGerakan': 'assets/images/wudhu_3_kumur.png',
-              'jenisGerakan': 'Sunnah',
-            },
-            {
-              'judulPoin': 'Membersihkan Hidung',
-              'isiPenjelasan':
-                  'Menghirup air ke hidung lalu mengeluarkannya tiga kali dengan lembut.',
-              'gambarGerakan': 'assets/images/wudhu_4_hidung.png',
-              'jenisGerakan': 'Sunnah',
-            },
-            {
-              'judulPoin': 'Membasuh Wajah',
-              'isiPenjelasan':
-                  'Membasuh seluruh wajah dari batas rambut kepala hingga bawah dagu, serta dari telinga kanan ke telinga kiri.',
-              'gambarGerakan': 'assets/images/wudhu_5_muka.png',
-              'jenisGerakan': 'Wajib',
-            },
-            {
-              'judulPoin': 'Membasuh Tangan sampai Siku',
-              'isiPenjelasan':
-                  'Membasuh tangan kanan lalu kiri dari ujung jari hingga melewati kedua siku.',
-              'gambarGerakan': 'assets/images/wudhu_6_tangan.png',
-              'jenisGerakan': 'Wajib',
-            },
-            {
-              'judulPoin': 'Mengusap Sebagian Kepala',
-              'isiPenjelasan':
-                  'Mengusap sebagian kepala dengan tangan basah, dimulai dari depan ke belakang.',
-              'gambarGerakan': 'assets/images/wudhu_7_kepala.png',
-              'jenisGerakan': 'Wajib',
-            },
-            {
-              'judulPoin': 'Mengusap Kedua Telinga',
-              'isiPenjelasan':
-                  'Mengusap kedua telinga dengan jari-jari tangan yang basah.',
-              'gambarGerakan': 'assets/images/wudhu_8_telinga.png',
-              'jenisGerakan': 'Wajib',
-            },
-            {
-              'judulPoin': 'Membasuh Kaki sampai Mata Kaki',
-              'isiPenjelasan':
-                  'Membasuh kedua kaki dari ujung jari sampai melewati mata kaki dan sela-selanya, lalu pastikan seluruh urutan dilakukan dengan tertib.',
-              'gambarGerakan': 'assets/images/wudhu_9_kaki.png',
-              'jenisGerakan': 'Wajib',
-            },
-          ],
+              'وَمَسْحَ بَعْضِ الرَّأْسِ',
+          'teksLatin': 'Wa mas\'a ba\'dhir ra\'s.',
+          'arti': 'Dan mengusap sebagian kepala.',
+          'penjelasanAnak':
+              'Mengusap sedikit bagian rambut atau kulit kepala dengan tangan basah. Tidak perlu usap seluruh kepala, cukup sebagian saja.',
         },
         {
-          'judulKartu': '4 Hal yang Membatalkan Wudhu (Safinatun Najah)',
-          'teksArab': 'نَوَاقِضُ الْوُضُوْءِ أَرْبَعَةُ أَشْيَاءَ',
-          'teksLatin': "Nawaaqidhul wudhuu'i arba'atu asy-yaa'a.",
-          'arti': 'Hal-hal yang membatalkan wudhu ada empat perkara.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': '1. Keluar Sesuatu dari Qubul atau Dubur',
-              'isiPenjelasan':
-                  'Seperti buang angin (kentut), buang air kecil, buang air besar, atau keluar benda lain dari jalan depan/belakang (kecuali mani yang mewajibkan mandi).',
-            },
-            {
-              'judulPoin': '2. Hilang Akal',
-              'isiPenjelasan':
-                  'Hilang kesadaran karena tidur nyenyak (kecuali tidur duduk yang pantatnya menempel rapat di lantai), pingsan, atau sakit.',
-            },
-            {
-              'judulPoin': '3. Bersentuhan Kulit Bukan Mahram',
-              'isiPenjelasan':
-                  'Bertemunya kulit laki-laki dan perempuan dewasa yang bukan mahram secara langsung tanpa penghalang kain.',
-            },
-            {
-              'judulPoin': '4. Menyentuh Kemaluan dengan Telapak Tangan',
-              'isiPenjelasan':
-                  'Menyentuh kemaluan manusia (qubul/dubur) secara langsung dengan bagian dalam telapak tangan atau jari tanpa penghalang.',
-            },
-          ],
+          'id': 'bab2_sub1_5',
+          'subId': 'bab2_sub1',
+          'judulKartu': '5. Membasuh Kedua Kaki hingga Mata Kaki',
+          'teksArab':
+              'وَإِغْسَالَ الْقَدَمَيْنِ إِلَى الْكَعْبَيْنِ',
+          'teksLatin': 'Wa ighsaalal qadamay ailaal ka\'bain.',
+          'arti': 'Dan membasuh kedua kaki hingga mata kaki.',
+          'penjelasanAnak':
+              'Membasuh kaki kanan lalu kiri dari ujung jari kaki sampai melewati mata kaki. Bersihkan sela-sela jari kaki agar tidak ada bagian yang kering.',
+        },
+        {
+          'id': 'bab2_sub1_6',
+          'subId': 'bab2_sub1',
+          'judulKartu': '6. Tertib',
+          'teksArab':
+              'وَالْتَّرْتِيبُ',
+          'teksLatin': 'Wa tartiib.',
+          'arti': 'Dan tertib.',
+          'penjelasanAnak':
+              'Tertib berarti melakukan seluruh rukun wudhu dengan urutan yang benar: niat, basuh wajah, basuh tangan, usap kepala, dan basuh kaki. Tidak boleh dibolak-balik atau dilompati.',
+        },
+        // Sub 2: bab2_sub2 - Pembatal Wudhu yang 4 (4 kartu slide)
+        {
+          'id': 'bab2_sub2_1',
+          'subId': 'bab2_sub2',
+          'judulKartu': '1. Keluar sesuatu dari qubul & dubur',
+          'teksArab':
+              'خُرُوجُ شَيْءٍ مِنْ فَرْجٍ أَوْ دُبُرٍ',
+          'teksLatin': 'Khuruju syai-im min farjin aw duburin.',
+          'arti': 'Keluarnya sesuatu dari kemaluan depan atau belakang.',
+          'penjelasanAnak':
+              'Seperti kentut, buang air kecil, buang air besar, atau keluar cairan dari qubul dan dubur. Semua hal ini membatalkan wudhu.',
+        },
+        {
+          'id': 'bab2_sub2_2',
+          'subId': 'bab2_sub2',
+          'judulKartu': '2. Hilang akal karena tidur/pingsan',
+          'teksArab':
+              'زَوَالُ الْعَقْلِ بِالنَّوْمِ أَوِ الْإِغْمَاءِ',
+          'teksLatin': 'Zawaalul \'aqli bin nawmi awil ighmaa\'.',
+          'arti': 'Hilangnya akal karena tidur atau pingsan.',
+          'penjelasanAnak':
+              'Tidur nyenyak yang membuat tubuh goyah, pingsan, atau mabuk membuat akal hilang. Wudhu batal karena kita tidak sadar apa yang kita lakukan.',
+        },
+        {
+          'id': 'bab2_sub2_3',
+          'subId': 'bab2_sub2',
+          'judulKartu': '3. Bersentuhan kulit laki-laki & perempuan bukan mahram',
+          'teksArab':
+              'تَمَاسُّ جِلْدِ رَجُلٍ بِجِلْدِ امْرَأَةٍ أَجْنَبِيَّةٍ',
+          'teksLatin': 'Tamassu jildi rajlin bi jildi imra\'atin ajnabiyyah.',
+          'arti': 'Sentuhan kulit laki-laki dengan kulit perempuan yang bukan mahram.',
+          'penjelasanAnak':
+              'Ketika kulit laki-laki dan perempuan dewasa yang bukan mahram bersentuhan langsung tanpa kain penghalang, wudhu mereka batal.',
+        },
+        {
+          'id': 'bab2_sub2_4',
+          'subId': 'bab2_sub2',
+          'judulKartu': '4. Menyentuh kemaluan dengan telapak tangan',
+          'teksArab':
+              'مُسَّ يَدُ الْإِنْسَانِ فَرْجَهُ',
+          'teksLatin': 'Massu yadul insaani farjahu.',
+          'arti': 'Tangan manusia menyentuh kemaluannya.',
+          'penjelasanAnak':
+              'Menyentuh kemaluan (qubul atau dubur) secara langsung dengan telapak tangan atau jari tanpa ada kain penghalang, wudhu batal.',
+        },
+        // Sub 3: bab2_sub3 - Tayamum, Najis, & Air (5 kartu slide)
+        {
+          'id': 'bab2_sub3_1',
+          'subId': 'bab2_sub3',
+          'judulKartu': '1. Sebab & Rukun Tayamum',
+          'teksArab':
+              'فَتَيَمَّمُوا صَعِيدًا طَيِّبًا فَامْسَحُوا بِوُجُوهِكُمْ وَأَيْدِيكُمْ مِنْهُ',
+          'teksLatin':
+              'Fatayammamu sa\'iidan thoyyiban fa-msahu bi-wujuhikum wa aidikum minhu.',
+          'arti': 'Bertayamumlah dengan tanah suci, sapu wajah dan tangan kalian dengannya.',
+          'penjelasanAnak':
+              'Tayamum dilakukan ketika air tidak tersedia, sedikit, atau menggunakannya akan membahayakan kesehatan. Rukunnya: niat, sapu wajah sekali, dan sapu kedua tangan sekali dengan tanah suci.',
+        },
+        {
+          'id': 'bab2_sub3_2',
+          'subId': 'bab2_sub3',
+          'judulKartu': '2. Najis Mukhaffafah/Ringan',
+          'teksArab':
+              'النَّجَاسَةُ الْمُخَفَّفَةُ',
+          'teksLatin': 'An-najaasatul mukhaffafah.',
+          'arti': 'Najis ringan.',
+          'penjelasanAnak':
+              'Contoh najis ringan adalah air kencing bayi laki-laki yang masih menyusu ASI. Cara menyucinya cukup dengan dilap lalu dipercik air suci secara merata.',
+        },
+        {
+          'id': 'bab2_sub3_3',
+          'subId': 'bab2_sub3',
+          'judulKartu': '3. Najis Mutawassithah/Sedang',
+          'teksArab':
+              'النَّجَاسَةُ الْمُتَوَسِّطَةُ',
+          'teksLatin': 'An-najaasatul mutawassithah.',
+          'arti': 'Najis sedang.',
+          'penjelasanAnak':
+              'Contoh najis sedang adalah kotoran, darah, nanah, dan air kencing orang dewasa. Disucikan dengan membasuh air mengalir hingga warna, bau, dan rasa hilang.',
+        },
+        {
+          'id': 'bab2_sub3_4',
+          'subId': 'bab2_sub3',
+          'judulKartu': '4. Najis Mughallazhah/Berat',
+          'teksArab':
+              'النَّجَاسَةُ الْمُغَلَّظَةُ',
+          'teksLatin': 'An-najaasatul mughallazhah.',
+          'arti': 'Najis berat.',
+          'penjelasanAnak':
+              'Contoh najis berat adalah anjing dan babi, termasuk air liur atau sentuhan basahnya. Disucikan dengan basuh 7 kali, salah satunya dicampur tanah suci.',
+        },
+        {
+          'id': 'bab2_sub3_5',
+          'subId': 'bab2_sub3',
+          'judulKartu': '5. Pembagian Air Sedikit & Air Banyak',
+          'teksArab':
+              'الْمَاءُ الْقَلِيلُ وَالْمَاءُ الْكَثِيرُ',
+          'teksLatin': 'Al-maa\'ul qalil wal maa\'ul katsir.',
+          'arti': 'Air sedikit dan air banyak.',
+          'penjelasanAnak':
+              'Air banyak (qullatain) adalah sekitar 200 liter, tidak berubah warna, bau, atau rasa jika dicampur najis. Air sedikit berubah jika dicampur najis dan tidak boleh digunakan untuk membersihkan.',
         },
       ],
     },
+    // ========================================================================
+    // BAB 3: SHALAT FARDHU
+    // ========================================================================
     {
       'bab': 3,
-      'judul': 'Bab 3: Ibadah Shalat Fardhu',
-      'subjudul': 'Syarat Sah, Rukun & Bacaan Shalat',
+      'judul': 'Bab 3: Shalat Fardhu',
+      'subjudul': 'Syarat Sah Shalat, 17 Rukun Shalat, & Pembatal Shalat',
       'items': [
+        // Sub 1: bab3_sub1 - Syarat Sah Shalat yang 8 (8 kartu slide)
         {
-          'judulKartu': 'Waktu & Syarat Sah Shalat (Safinatun Najah)',
+          'id': 'bab3_sub1_1',
+          'subId': 'bab3_sub1',
+          'judulKartu': '1. Suci dari dua hadats',
           'teksArab':
-              'شُرُوطُ الصَّلَاةِ ثَمَانِيَةٌ: طَهَارَةُ الْحَدَثَيْنِ، وَالطَّهَارَةُ عَنِ النَّجَاسَةِ فِي الثَّوْبِ وَالْبَدَنِ وَالْمَكَانِ، وَسَتْرُ الْعَوْرَةِ، وَاسْتِقْبَالُ الْقِبْلَةِ، وَدُخُولُ الْوَقْتِ',
-          'teksLatin':
-              "Syuruuthush shalaati tsamaaniyatun: Thahaaratul hadatsaini, wath thahaaratu 'anin najaasati fits tsaubi wal badani wal makaani, wa satrul 'aurati, wastiqbaalul qiblati, wa dukhuulul waqti.",
-          'arti':
-              'Syarat sah shalat di antaranya suci dari dua hadas, suci pakaian/badan/tempat dari najis, menutup aurat, menghadap kiblat, dan masuk waktu shalat.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Shalat 5 Waktu & Rakaatnya',
-              'isiPenjelasan':
-                  'Shalat wajib ada 5 waktu sehari semalam: Subuh (2 rakaat), Dzuhur (4 rakaat), Ashar (4 rakaat), Maghrib (3 rakaat), dan Isya (4 rakaat).',
-            },
-            {
-              'judulPoin': 'Suci dari Hadas & Najis',
-              'isiPenjelasan':
-                  'Wajib sudah berwudhu serta memastikan badan, pakaian shalat, dan sajadah bersih dari najis.',
-            },
-            {
-              'judulPoin': 'Menutup Aurat & Menghadap Kiblat',
-              'isiPenjelasan':
-                  "Aurat laki-laki antara pusar sampai lutut, aurat perempuan seluruh tubuh kecuali wajah dan telapak tangan, serta menghadap Kiblat (Ka'bah).",
-            },
-            {
-              'judulPoin': 'Sudah Masuk Waktu Shalat',
-              'isiPenjelasan':
-                  'Shalat hanya sah jika dikerjakan setelah masuk waktunya (adzan berkumandang).',
-            },
-          ],
+              'طَهَارَةُ الْحَدَثَيْنِ',
+          'teksLatin': 'Thahaaratul hadatsain.',
+          'arti': 'Suci dari dua hadats.',
+          'penjelasanAnak':
+              'Dua hadats adalah hadats kecil (pertiwi, kentut, dll.) dan hadats besar (janin, haid, dll.). Sebelum shalat kita wajib sudah berwudhu atau mandi wajib.',
         },
         {
-          'judulKartu': 'Rukun Shalat Fardhu (Safinatun Najah)',
+          'id': 'bab3_sub1_2',
+          'subId': 'bab3_sub1',
+          'judulKartu': '2. Suci dari najis',
           'teksArab':
-              'أَرْكَانُ الصَّلَاةِ سَبْعَةَ عَشَرَ: الْأَوَّلُ النِّيَّةُ، الثَّانِي تَكْبِيرَةُ الْإِحْرَامِ، الثَّالِثُ الْقِيَامُ عَلَى الْقَادِرِ فِي الْفَرْضِ، الرَّابِعُ قِرَاءَةُ الْفَاتِحَةِ',
-          'teksLatin':
-              "Arkaanush shalaati sab'ata 'asyara: Al-awwalun niyyatu, ats-tsaanii takbiiratul ihraami, ats-tsaalitsul qiyaamu 'alal qaadiri fil fardhi, ar-raabi'u qiraa'atul Faatihah.",
-          'arti':
-              'Rukun shalat menurut kitab Safinatun Najah ada 17 perkara yang wajib dilakukan berurutan dengan thuma\'ninah (tenang sejenak).',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Niat, Takbiratul Ihram & Berdiri Tegak',
-              'isiPenjelasan':
-                  'Berniat di dalam hati, mengucapkan Allahu Akbar, lalu mengangkat kedua tangan dan berdiri tegak bagi yang mampu.',
-              'gambarGerakan': 'assets/images/shalat_1_takbir.png',
-              'bacaanArab': 'اللَّهُ أَكْبَرُ',
-              'artiBacaan': 'Allah Maha Besar.',
-              'keteranganBacaan':
-                  'Dibaca satu kali sambil mengangkat kedua tangan.',
-            },
-            {
-              'judulPoin': 'Sedekap & Membaca Surat Al-Fatihah',
-              'isiPenjelasan':
-                  'Berdiri tegak dengan sedekap, lalu membaca Surat Al-Fatihah lengkap di setiap rakaat.',
-              'gambarGerakan': 'assets/images/shalat_2_sedekap.png',
-              'bacaanArab':
-                  'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ الرَّحْمَنِ الرَّحِيمِ مَالِكِ يَوْمِ الدِّينِ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ',
-              'artiBacaan':
-                  'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang. Segala puji bagi Allah, Tuhan seluruh alam. Tunjukkanlah kami jalan yang lurus.',
-              'keteranganBacaan': 'Dibaca lengkap di setiap rakaat.',
-            },
-            {
-              'judulPoin': 'Rukuk dengan Thuma’ninah',
-              'isiPenjelasan':
-                  'Membungkukkan badan hingga punggung rata dan tangan memegang lutut dengan tenang sejenak.',
-              'gambarGerakan': 'assets/images/shalat_3_rukuk.png',
-              'bacaanArab': 'سُبْحَانَ رَبِّيَ الْعَظِيمِ وَبِحَمْدِهِ',
-              'artiBacaan': 'Maha Suci Tuhanku Yang Maha Agung dan segala puji bagi-Nya.',
-              'keteranganBacaan': 'Dibaca tiga kali.',
-            },
-            {
-              'judulPoin': 'I’tidal (Berdiri Tegak Kembali)',
-              'isiPenjelasan':
-                  'Bangun dari rukuk ke posisi berdiri tegak sambil membaca bacaan i’tidal dengan tenang.',
-              'gambarGerakan': 'assets/images/shalat_4_itidal.png',
-              'bacaanArab': 'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ رَبَّنَا وَلَكَ الْحَمْدُ',
-              'artiBacaan':
-                  'Allah mendengar orang yang memuji-Nya. Ya Tuhan kami, bagi-Mu segala puji.',
-              'keteranganBacaan': 'Dibaca satu kali.',
-            },
-            {
-              'judulPoin': 'Sujud Pertama & Kedua',
-              'isiPenjelasan':
-                  'Meletakkan tujuh anggota sujud ke lantai dengan tenang, membaca bacaan sujud, lalu bangkit.',
-              'gambarGerakan': 'assets/images/shalat_5_sujud.png',
-              'bacaanArab': 'سُبْحَانَ رَبِّيَ الْأَعْلَى وَبِحَمْدِهِ',
-              'artiBacaan': 'Maha Suci Tuhanku Yang Maha Tinggi dan segala puji bagi-Nya.',
-              'keteranganBacaan': 'Dibaca tiga kali pada setiap sujud.',
-            },
-            {
-              'judulPoin': 'Duduk Antara Dua Sujud',
-              'isiPenjelasan':
-                  'Duduk di antara dua sujud dengan tenang dan membaca doa, kemudian melakukan sujud kedua.',
-              'gambarGerakan': 'assets/images/shalat_6_duduk_sujud.png',
-              'bacaanArab':
-                  'رَبِّ اغْفِرْ لِي وَارْحَمْنِي وَاجْبُرْنِي وَارْفَعْنِي وَارْزُقْنِي وَاهْدِنِي وَعَافِنِي وَاعْفُ عَنِّي',
-              'artiBacaan':
-                  'Ya Tuhanku, ampunilah aku, rahmatilah aku, perbaiki aku, angkat derajatku, berilah rezeki, berilah petunjuk, sehatkan aku, dan maafkan aku.',
-              'keteranganBacaan': 'Dibaca saat duduk di antara dua sujud.',
-            },
-            {
-              'judulPoin': 'Tahiyat Akhir & Shalawat',
-              'isiPenjelasan':
-                  'Duduk tawarruk di rakaat terakhir, membaca tahiyat akhir, shalawat, lalu bersaksi bahwa hanya Allah Tuhan.',
-              'gambarGerakan': 'assets/images/shalat_7_tahiyat.png',
-              'bacaanArab':
-                  'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ، وَأَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ. اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.',
-              'artiBacaan':
-                  'Segala penghormatan bagi Allah. Keselamatan, rahmat, dan keberkahan bagi Nabi Muhammad. Ya Allah, limpahkan shalawat kepada Nabi Muhammad dan keluarganya.',
-              'keteranganBacaan': 'Dibaca pada rakaat terakhir.',
-            },
-            {
-              'judulPoin': 'Salam',
-              'isiPenjelasan':
-                  'Menoleh ke kanan mengucapkan salam pertama, lalu menoleh ke kiri mengucapkan salam kedua.',
-              'gambarGerakan': 'assets/images/shalat_8_salam.png',
-              'bacaanArab': 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ',
-              'artiBacaan': 'Semoga keselamatan, rahmat Allah, dan keberkahan tercurah kepadamu.',
-              'keteranganBacaan': 'Dibaca ke kanan dan ke kiri.',
-            },
-          ],
+              'الطَّهَارَةُ عَنِ النَّجَاسَةِ',
+          'teksLatin': 'Th-thahaaratu \'anin najaasah.',
+          'arti': 'Suci dari najis.',
+          'penjelasanAnak':
+              'Badan, pakaian, dan tempat shalat harus bebas dari najis seperti kotoran, darah, atau air kencing. Kalau ada najis harus dibersihkan terlebih dahulu.',
         },
         {
-          'judulKartu': 'Bacaan Pokok dalam Shalat',
+          'id': 'bab3_sub1_3',
+          'subId': 'bab3_sub1',
+          'judulKartu': '3. Menutup aurat',
           'teksArab':
-              'سُبْحَانَ رَبِّيَ الْعَظِيْمِ وَبِحَمْدِهِ  —  سُبْحَانَ رَبِّيَ الْأَعْلَى وَبِحَمْدِهِ',
-          'teksLatin':
-              "Subhaana rabbiyal 'azhiimi wa bihamdih — Subhaana rabbiyal a'laa wa bihamdih.",
-          'arti':
-              'Maha Suci Tuhanku Yang Maha Agung dan segala puji bagi-Nya — Maha Suci Tuhanku Yang Maha Tinggi dan segala puji bagi-Nya.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Bacaan Takbir & Iftitah',
-              'isiPenjelasan':
-                  "Memulai shalat dengan 'Allahu Akbar' lalu membaca doa Iftitah sebelum Surat Al-Fatihah.",
-            },
-            {
-              'judulPoin': "Bacaan Rukuk & I'tidal",
-              'isiPenjelasan':
-                  "Saat rukuk membaca 'Subhaana rabbiyal azhiimi wa bihamdih' (3x), dan saat bangun i'tidal membaca 'Sami'allaahu liman hamidah, rabbanaa lakal hamdu...'.",
-            },
-            {
-              'judulPoin': 'Bacaan Sujud & Duduk Antara Dua Sujud',
-              'isiPenjelasan':
-                  "Saat sujud membaca 'Subhaana rabbiyal a'laa wa bihamdih' (3x), dan saat duduk membaca 'Rabbighfirlii warhamnii wajburnii warfa'nii warzuqnii wahdinii wa 'aafinii wa'fu 'annii'.",
-            },
-          ],
+              'سَتْرُ الْعَوْرَةِ',
+          'teksLatin': 'Satrul \'aurah.',
+          'arti': 'Menutup aurat.',
+          'penjelasanAnak':
+              'Aurat laki-laki adalah dari pusar sampai lutut. Aurat perempuan adalah seluruh tubuh kecuali wajah dan telapak tangan. Semua harus tertutup saat shalat.',
         },
         {
-          'judulKartu': 'Hal yang Membatalkan Shalat (Safinatun Najah)',
+          'id': 'bab3_sub1_4',
+          'subId': 'bab3_sub1',
+          'judulKartu': '4. Menghadap kiblat',
           'teksArab':
-              'تَبْطُلُ الصَّلَاةُ بِأَرْبَعَ عَشَرَةَ خَصْلَةً: بِالْحَدَثِ، وَبِوُقُوعِ النَّجَاسَةِ إِنْ لَمْ تُلْقَ حَالًا، وَانْكِشَافِ الْعَوْرَةِ',
-          'teksLatin':
-              "Tabthulush shalaatu bi arba'a 'asyrata khashlatan: bil hadatsi, wa biwuquu'in najaasati in lam tulqa haalan, wankisyaafil 'aurati.",
-          'arti':
-              'Shalat batal apabila berhadas, terkena najis yang tidak langsung disingkirkan, terbuka aurat, berbicara sengaja, makan/minum, atau bergerak 3 kali berturut-turut.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Berhadas & Terkena Najis',
-              'isiPenjelasan':
-                  'Shalat batal jika buang angin saat shalat, atau pakaian/badan kejatuhan najis dan tidak langsung disingkirkan seketika.',
-            },
-            {
-              'judulPoin': 'Terbuka Aurat & Berubah Niat',
-              'isiPenjelasan':
-                  'Shalat batal jika aurat terbuka dan tidak langsung ditutup kembali, atau sengaja membatalkan niat shalat.',
-            },
-            {
-              'judulPoin': 'Berbicara Sengaja, Makan/Minum & Tertawa',
-              'isiPenjelasan':
-                  'Berbicara di luar bacaan shalat secara sengaja, makan/minum walau sedikit, atau tertawa terbahak-bahak membatalkan shalat.',
-            },
-            {
-              'judulPoin':
-                  'Bergerak 3 Kali Berturut-turut & Membelakangi Kiblat',
-              'isiPenjelasan':
-                  'Melakukan gerakan besar di luar shalat 3 kali berturut-turut atau memutar badan membelakangi kiblat membatalkan shalat.',
-            },
-          ],
+              'اسْتِقْبَالُ الْقِبْلَةِ',
+          'teksLatin': 'Istiqa baalul qiblah.',
+          'arti': 'Menghadap kiblat.',
+          'penjelasanAnak':
+              'Kiblat adalah arah Ka\'bah di Mekah. Ketika shalat kita wajib berhadapan ke arah kiblat di mana pun kita berada.',
+        },
+        {
+          'id': 'bab3_sub1_5',
+          'subId': 'bab3_sub1',
+          'judulKartu': '5. Masuk waktu shalat',
+          'teksArab':
+              'دُخُولُ الْوَقْتِ',
+          'teksLatin': 'Dukhuulul waqt.',
+          'arti': 'Masuk waktu shalat.',
+          'penjelasanAnak':
+              'Setiap shalat memiliki waktu tertentu. Shalat hanya sah jika dilakukan setelah waktu shalat tersebut sudah masuk, misalnya shalat Subuh setelah fajar terbit.',
+        },
+        {
+          'id': 'bab3_sub1_6',
+          'subId': 'bab3_sub1',
+          'judulKartu': '6. Mengetahui fardhu shalat',
+          'teksArab':
+              'الْعِلْمُ بِأَنَّهُ فَرْضٌ',
+          'teksLatin': 'Al-\'ilmu bi annahu fardh.',
+          'arti': 'Mengetahui bahwa itu fardhu.',
+          'penjelasanAnak':
+              'Muslim wajib mengetahui bahwa shalat yang ia lakukan adalah shalat fardhu (wajib), bukan sekadar sunnah atau main-main.',
+        },
+        {
+          'id': 'bab3_sub1_7',
+          'subId': 'bab3_sub1',
+          'judulKartu': '7. Tidak meyakini fardhu sebagai sunnah',
+          'teksArab':
+              'عَدَمُ تَصْدِيقِ أَنَّهُ سُنَّةٌ',
+          'teksLatin': 'Adama tasdiqi annah sunnah.',
+          'arti': 'Tidak meyakini bahwa itu sunnah.',
+          'penjelasanAnak':
+              'Jika sengaja berpikir shalat fardhu itu hanya sunnah, shalatnya batal karena telah mengingkari kewajiban shalat.',
+        },
+        {
+          'id': 'bab3_sub1_8',
+          'subId': 'bab3_sub1',
+          'judulKartu': '8. Menjauhi pembatal shalat',
+          'teksArab':
+              'اجْتِنَابُ مُبْطِلَاتِ الصَّلاَةِ',
+          'teksLatin': 'Ijtinaaba mubthilaatish shalaah.',
+          'arti': 'Menjauhi pembatal shalat.',
+          'penjelasanAnak':
+              'Muslim wajib menghindari hal-hal yang membatalkan shalat seperti berhadas, berbicara sengaja, atau bergerak berlebihan saat shalat.',
+        },
+        // Sub 2: bab3_sub2 - 17 Rukun Shalat (17 kartu slide)
+        {
+          'id': 'bab3_sub2_1',
+          'subId': 'bab3_sub2',
+          'judulKartu': '1. Niat',
+          'teksArab':
+              'نَوَيْتُ الصَّلاَةَ فَرْضًا لِلّٰهِ تَعَالَى',
+          'teksLatin': "Nawaitush shalaata fardhan lillaahi ta'aalaa.",
+          'arti': 'Saya niat shalat fardhu karena Allah.',
+          'penjelasanAnak':
+              'Niat adalah keinginan di hati untuk shalat karena Allah. Niat dilakukan di hati saat pertama kali mengucapkan takbir.',
+        },
+        {
+          'id': 'bab3_sub2_2',
+          'subId': 'bab3_sub2',
+          'judulKartu': '2. Takbiratul Ihram',
+          'teksArab': 'اللَّهُ أَكْبَرُ',
+          'teksLatin': 'Allahu Akbar.',
+          'arti': 'Allah Maha Besar.',
+          'penjelasanAnak':
+              'Takbiratul ihram adalah \"Allahu Akbar\" pertama kali yang memulai shalat. Sambil mengucapkannya, kita mengangkat kedua tangan sampai di dekat pundak.',
+        },
+        {
+          'id': 'bab3_sub2_3',
+          'subId': 'bab3_sub2',
+          'judulKartu': '3. Berdiri (Qiyam)',
+          'teksArab':
+              'الْقِيَامُ',
+          'teksLatin': 'Al-qiyaam.',
+          'arti': 'Berdiri.',
+          'penjelasanAnak':
+              'Berdiri tegak saat shalat bagi yang mampu. Berdiri adalah rukun shalat yang wajib dilakukan dalam shalat fardhu.',
+        },
+        {
+          'id': 'bab3_sub2_4',
+          'subId': 'bab3_sub2',
+          'judulKartu': '4. Membaca Al-Fatihah',
+          'teksArab':
+              'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+          'teksLatin': 'Bismillaahir Rahmaanir Raheem.',
+          'arti': 'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang.',
+          'penjelasanAnak':
+              'Al-Fatihah dibaca di setiap rakaat shalat. Tanpa Al-Fatihah shalat tidak sah kecuali ada alasan yang mengakibatkan.',
+        },
+        {
+          'id': 'bab3_sub2_5',
+          'subId': 'bab3_sub2',
+          'judulKartu': '5. Rukuk',
+          'teksArab':
+              'سُبْحَانَ رَبِّيَ الْعَظِيمِ',
+          'teksLatin': 'Subhaana Rabbiyal \'Azhiim.',
+          'arti': 'Maha Suci Tuhanku Yang Maha Agung.',
+          'penjelasanAnak':
+              'Rukuk adalah membungkuk badan hingga punggung rata dengan tangan memegang lutut. Dibaca tasbih rukuk tiga kali.',
+        },
+        {
+          'id': 'bab3_sub2_6',
+          'subId': 'bab3_sub2',
+          'judulKartu': '6. I\'tidal (Berdiri Kembali)',
+          'teksArab':
+              'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ',
+          'teksLatin': 'Sami\'a Allahu liman hamidah.',
+          'arti': 'Allah mendengar yang memuji-Nya.',
+          'penjelasanAnak':
+              'I\'tidal adalah bangun dari posisi rukuk ke posisi berdiri tegak kembali dengan tenang.',
+        },
+        {
+          'id': 'bab3_sub2_7',
+          'subId': 'bab3_sub2',
+          'judulKartu': '7. Sujud Pertama',
+          'teksArab':
+              'سُبْحَانَ رَبِّيَ الْأَعْلَى',
+          'teksLatin': 'Subhaana Rabbiyal A\'laa.',
+          'arti': 'Maha Suci Tuhanku Yang Maha Tinggi.',
+          'penjelasanAnak':
+              'Sujud adalah menempatkan tujuh anggota badan (dahi, kedua telapak tangan, kedua lutut, dan kedua ujung jari kaki) di lantai.',
+        },
+        {
+          'id': 'bab3_sub2_8',
+          'subId': 'bab3_sub2',
+          'judulKartu': '8. Duduk di antara Dua Sujud',
+          'teksArab':
+              'رَبِّ اغْفِرْ لِي',
+          'teksLatin': 'Rabbighfir li.',
+          'arti': 'Ya Tuhanku, ampunilah aku.',
+          'penjelasanAnak':
+              'Setelah sujud pertama, kita duduk sejenak sambil membaca doa antara dua sujud, lalu melakukan sujud kedua.',
+        },
+        {
+          'id': 'bab3_sub2_9',
+          'subId': 'bab3_sub2',
+          'judulKartu': '9. Sujud Kedua',
+          'teksArab':
+              'سُبْحَانَ رَبِّيَ الْأَعْلَى',
+          'teksLatin': 'Subhaana Rabbiyal A\'laa.',
+          'arti': 'Maha Suci Tuhanku Yang Maha Tinggi.',
+          'penjelasanAnak':
+              'Sujud kedua dilakukan sama seperti sujud pertama, dengan tujuh anggota sujud menyentuh lantai.',
+        },
+        {
+          'id': 'bab3_sub2_10',
+          'subId': 'bab3_sub2',
+          'judulKartu': '10. Duduk Tawarruk (di rakaat terakhir)',
+          'teksArab':
+              'التَّحَيَّاتُ لِلَّهِ',
+          'teksLatin': 'Attahiyaatu lillaah.',
+          'arti': 'Segala penghormatan bagi Allah.',
+          'penjelasanAnak':
+              'Di rakaat terakhir, kita duduk dengan posisi tawarruk (memejamkan kaki kiri dan menjorokkan kaki kanan) sambil membaca tahiyat akhir.',
+        },
+        {
+          'id': 'bab3_sub2_11',
+          'subId': 'bab3_sub2',
+          'judulKartu': '11. Tahiyat Akhir',
+          'teksArab':
+              'السَّلَامُ عَلَيْكَ أَيَُّا النَّبِيُّ',
+          'teksLatin': 'Assalaamu \'alayka ayyuhan Nabiyy.',
+          'arti': 'Kesejahteraan padamu ya Nabi.',
+          'penjelasanAnak':
+              'Tahiyat akhir adalah bacaan salam kepada Nabi Muhammad SAW dan doa untuk diri kita serta orang-orang saleh.',
+        },
+        {
+          'id': 'bab3_sub2_12',
+          'subId': 'bab3_sub2',
+          'judulKartu': '12. Shalawat Ibrahimiyyah',
+          'teksArab':
+              'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ',
+          'teksLatin': 'Allaahumma shalli \'alaa Muhammad.',
+          'arti': 'Ya Allah, berilah shalawat kepada Muhammad.',
+          'penjelasanAnak':
+              'Shalawat adalah doa memohon kehutamaan dan keutamaan kepada Nabi Muhammad SAW serta keluarganya.',
+        },
+        {
+          'id': 'bab3_sub2_13',
+          'subId': 'bab3_sub2',
+          'judulKartu': '13. Salam Pertama',
+          'teksArab':
+              'السَّلاَمُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ',
+          'teksLatin': 'Assalaamu \'alaykum wa rahmatullaah.',
+          'arti': 'Kesejahteraan dan rahmat Allah padamu.',
+          'penjelasanAnak':
+              'Salam pertama diucapkan sambil menoleh ke kanan pada akhir shalat.',
+        },
+        {
+          'id': 'bab3_sub2_14',
+          'subId': 'bab3_sub2',
+          'judulKartu': '14. Salam Kedua',
+          'teksArab':
+              'السَّلاَمُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ',
+          'teksLatin': 'Assalaamu \'alaykum wa rahmatullaah.',
+          'arti': 'Kesejahteraan dan rahmat Allah padamu.',
+          'penjelasanAnak':
+              'Salam kedua diucapkan sambil menoleh ke kiri, yang menandakan shalat telah selesai.',
+        },
+        {
+          'id': 'bab3_sub2_15',
+          'subId': 'bab3_sub2',
+          'judulKartu': '15. Thuma\'ninah (Tenang)',
+          'teksArab':
+              'الطُّمَأْنِينَةُ',
+          'teksLatin': 'At-tuma\'ninah.',
+          'arti': 'Tenang sejenak.',
+          'penjelasanAnak':
+              'Setiap gerakan shalat harus dilakukan dengan tenang dan tidak terburu-buru, tidak ada gerakan yang digulung atau terlalu cepat.',
+        },
+        {
+          'id': 'bab3_sub2_16',
+          'subId': 'bab3_sub2',
+          'judulKartu': '16. Urutan Rukun (Tertib)',
+          'teksArab':
+              'التَّرْتِيبُ',
+          'teksLatin': 'At-tartib.',
+          'arti': 'Urutan yang benar.',
+          'penjelasanAnak':
+              'Rukun shalat harus dilakukan dengan urutan yang benar: niat, takbir, berdiri, Al-Fatihah, rukuk, i\'tidal, sujud, duduk, dan seterusnya.',
+        },
+        {
+          'id': 'bab3_sub2_17',
+          'subId': 'bab3_sub2',
+          'judulKartu': '17. Muwalaat (Berurutan tanpa jeda)',
+          'teksArab':
+              'الْمُوَالَاةُ',
+          'teksLatin': 'Al-muwaalah.',
+          'arti': 'Berurutan tanpa jeda.',
+          'penjelasanAnak':
+              'Gerakan shalat dilakukan berurutan tanpa jeda yang terlalu lama, sehingga alur shalat tetap utuh dan tidak terputus.',
+        },
+        // Sub 3: bab3_sub3 - Pembatal Shalat (7 kartu slide)
+        {
+          'id': 'bab3_sub3_1',
+          'subId': 'bab3_sub3',
+          'judulKartu': '1. Berhadats',
+          'teksArab':
+              'الْحَدَثُ',
+          'teksLatin': 'Al-hadats.',
+          'arti': 'Hadas.',
+          'penjelasanAnak':
+              'Berhadats seperti buang angin, buang air kecil, atau buang air besar saat shalat akan membatalkan shalat.',
+        },
+        {
+          'id': 'bab3_sub3_2',
+          'subId': 'bab3_sub3',
+          'judulKartu': '2. Terkena najis',
+          'teksArab':
+              'وُقُوعُ النَّجَاسَةِ',
+          'teksLatin': 'Wuquu\'un najaasah.',
+          'arti': 'Terdapat najis.',
+          'penjelasanAnak':
+              'Jika badan, pakaian, atau sajadah terkena najis saat shalat dan tidak segera membersihkannya, shalat batal.',
+        },
+        {
+          'id': 'bab3_sub3_3',
+          'subId': 'bab3_sub3',
+          'judulKartu': '3. Terbuka aurat',
+          'teksArab':
+              'انْكِشَافُ الْعَوْرَةِ',
+          'teksLatin': 'Inkishaaful \'aurah.',
+          'arti': 'Terbukanya aurat.',
+          'penjelasanAnak':
+              'Jika aurat terbuka saat shalat dan tidak segera ditutup kembali, shalatnya batal.',
+        },
+        {
+          'id': 'bab3_sub3_4',
+          'subId': 'bab3_sub3',
+          'judulKartu': '4. Berbicara sengaja',
+          'teksArab':
+              'الْكَلَّامُ عَمْدًا',
+          'teksLatin': 'Al-kallamu amadan.',
+          'arti': 'Berbicara sengaja.',
+          'penjelasanAnak':
+              'Berbicara di luar bacaan shalat dengan sengaja membatalkan shalat, kecuali ada urutan yang mengakibatkan.',
+        },
+        {
+          'id': 'bab3_sub3_5',
+          'subId': 'bab3_sub3',
+          'judulKartu': '5. Makan atau minum',
+          'teksArab':
+              'الْأَكْلُ وَالشُّرْبُ',
+          'teksLatin': 'Al-aklu wash-shurb.',
+          'arti': 'Makan dan minum.',
+          'penjelasanAnak':
+              'Makan atau minum walaupun sedikit saat shalat membatalkan shalat.',
+        },
+        {
+          'id': 'bab3_sub3_6',
+          'subId': 'bab3_sub3',
+          'judulKartu': '6. Bergerak 3 kali berturut-turut',
+          'teksArab':
+              'الْحَرَكَةُ الْكَثِيرَةُ',
+          'teksLatin': 'Al-harakatu al-katsiirah.',
+          'arti': 'Gerakan yang berlebihan.',
+          'penjelasanAnak':
+              'Bergerak besar tiga kali berturut-turut di luar gerakan shalat membatalkan shalat.',
+        },
+        {
+          'id': 'bab3_sub3_7',
+          'subId': 'bab3_sub3',
+          'judulKartu': '7. Berniat memutus shalat',
+          'teksArab':
+              'الْعَزْمُ عَلَى الْفَسْخِ',
+          'teksLatin': 'Al-\'azmu \'alal faskh.',
+          'arti': 'Berniat memutuskan shalat.',
+          'penjelasanAnak':
+              'Jika sengaja berniat untuk menghentikan shalat sebelum selesai, shalatnya batal.',
         },
       ],
     },
+    // ========================================================================
+    // BAB 4: PENYELENGGARAAN JENAZAH
+    // ========================================================================
     {
       'bab': 4,
-      'judul': 'Bab 4: Ibadah Puasa Dasar',
-      'subjudul': 'Niat, Sunnah & Pembatal Puasa',
+      'judul': 'Bab 4: Penyelenggaraan Jenazah',
+      'subjudul': '4 Kewajiban & Rukun Shalat Jenazah',
       'items': [
+        // Sub 1: bab4_sub1 - 4 Kewajiban terhadap Jenazah (4 kartu slide)
         {
-          'judulKartu':
-              'Pengertian, Syarat & Niat Puasa Ramadhan (Safinatun Najah)',
+          'id': 'bab4_sub1_1',
+          'subId': 'bab4_sub1',
+          'judulKartu': '1. Memandikan jenazah',
           'teksArab':
-              'نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانَ هٰذِهِ السَّنَةِ لِلّٰهِ تَعَالَى',
-          'teksLatin':
-              "Nawaitu shauma ghadin 'an adaa'i fardhi syahri Ramadhaana haadzihis sanati lillaahi ta'aalaa.",
-          'arti':
-              "Saya niat berpuasa esok hari untuk menunaikan kewajiban bulan Ramadhan tahun ini karena Allah Ta'ala.",
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Apa itu Ibadah Puasa?',
-              'isiPenjelasan':
-                  'Menahan diri dari makan, minum, dan segala hal yang membatalkan puasa mulai terbit fajar (waktu Subuh) sampai terbenam matahari (waktu Maghrib) disertai niat karena Allah SWT.',
-            },
-            {
-              'judulPoin': 'Syarat Wajib & Sah Puasa (Safinatun Najah)',
-              'isiPenjelasan':
-                  'Puasa Ramadhan wajib bagi muslim yang baligh, berakal sehat, dan kuat berpuasa. Anak-anak usia 6–12 tahun sangat dianjurkan berlatih berpuasa sejak dini.',
-            },
-            {
-              'judulPoin': 'Rukun Puasa (Niat Malam Hari)',
-              'isiPenjelasan':
-                  'Menurut kitab Safinatun Najah, niat puasa wajib dilakukan di malam hari sebelum adzan Subuh (misalnya setelah shalat Tarawih atau saat makan sahur).',
-            },
-          ],
+              'غَسْلُ الْمَيِّتِ',
+          'teksLatin': 'Ghuslul mayyit.',
+          'arti': 'Mandi jenazah.',
+          'penjelasanAnak':
+              'Memandikan jenazah adalah membersihkan seluruh tubuh jenazah dengan air. Ini adalah kewajiban bersama (fardhu kifayah).',
         },
         {
-          'judulKartu': 'Sunnah Puasa & Doa Berbuka Puasa',
+          'id': 'bab4_sub1_2',
+          'subId': 'bab4_sub1',
+          'judulKartu': '2. Mengafani jenazah',
           'teksArab':
-              'اَللّٰهُمَّ لَكَ صُمْتُ وَبِكَ آمَنْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِيْنَ',
-          'teksLatin':
-              "Allaahumma laka shumtu wa bika aamantu wa 'alaa rizqika afthartu birahmatika yaa arhamar raahimiin.",
-          'arti':
-              'Ya Allah, karena-Mu aku berpuasa, kepada-Mu aku beriman, dan dengan rezeki-Mu aku berbuka, dengan rahmat-Mu wahai Tuhan Yang Maha Penyayang.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Mengakhirkan Makan Sahur',
-              'isiPenjelasan':
-                  'Makan sahur sebelum Subuh sangat dianjurkan karena penuh keberkahan dan memberi tenaga untuk beribadah di siang hari.',
-            },
-            {
-              'judulPoin': 'Menyegerakan Berbuka Puasa',
-              'isiPenjelasan':
-                  'Begitu adzan Maghrib berkumandang, sunnah segera berbuka dengan kurma atau air putih sebelum melaksanakan shalat Maghrib.',
-            },
-            {
-              'judulPoin': 'Menjaga Lisan & Memperbanyak Kebaikan',
-              'isiPenjelasan':
-                  "Saat berpuasa kita menjaga lisan dari berkata kasar atau berbohong serta memperbanyak membaca Al-Qur'an dan bersedekah.",
-            },
-          ],
+              'كَفْنُ الْمَيِّتِ',
+          'teksLatin': 'Kafnul mayyit.',
+          'arti': 'Kafan jenazah.',
+          'penjelasanAnak':
+              'Mengafani berarti melipat atau membungkus jenazah dengan kain kafan yang bersih dan wangi.',
         },
         {
-          'judulKartu': 'Hal yang Membatalkan Puasa (Safinatun Najah)',
+          'id': 'bab4_sub1_3',
+          'subId': 'bab4_sub1',
+          'judulKartu': '3. Menyalatkan jenazah',
           'teksArab':
-              'يَبْطُلُ الصَّوْمُ بِالرِّدَّةِ، وَالْحَيْضِ، وَالنِّفَاسِ، وَالْجُنُونِ وَلَوْ لَحْظَةً، وَبِالْإِغْمَاءِ وَالسُّكْرِ',
-          'teksLatin':
-              "Yabthulush shaumu birriddati, wal haidhi, wan nifaasi, wal junuuni walau lahzhatan, wa bil ighmaa'i was sukri.",
-          'arti':
-              'Puasa menjadi batal apabila melakukan perkara yang merusak puasa seperti makan/minum dengan sengaja, muntah dengan sengaja, atau hilang akal sepanjang hari.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Makan dan Minum dengan Sengaja',
-              'isiPenjelasan':
-                  'Memasukkan makanan atau minuman ke mulut dan menelannya dengan sengaja membatalkan puasa. Namun jika makan/minum karena benar-benar lupa, puasanya tetap sah dan langsung dilanjutkan.',
-            },
-            {
-              'judulPoin': 'Muntah dengan Sengaja',
-              'isiPenjelasan':
-                  'Membuat diri sendiri muntah dengan sengaja membatalkan puasa, sedangkan muntah tidak sengaja karena sakit atau mual tidak membatalkan puasa.',
-            },
-            {
-              'judulPoin': 'Memasukkan Benda ke Lubang Tubuh Terbuka',
-              'isiPenjelasan':
-                  'Memasukkan sesuatu dengan sengaja ke lubang terbuka seperti mulut, hidung bagian dalam, atau telinga bagian dalam.',
-            },
-            {
-              'judulPoin': 'Hilang Akal / Pingsan Sepanjang Hari',
-              'isiPenjelasan':
-                  'Pingsan terus-menerus sejak terbit fajar hingga terbenam matahari menyebabkan puasa di hari itu tidak sah.',
-            },
-          ],
+              'صَلاَةُ الْجَنَازَةِ',
+          'teksLatin': 'Shalaatul janazah.',
+          'arti': 'Shalat jenazah.',
+          'penjelasanAnak':
+              'Shalat jenazah adalah doa untuk jenazah agar Allah mengampuni dosanya. Shalat ini dilakukan dengan berdiri (tidak ada rukuk dan sujud).',
+        },
+        {
+          'id': 'bab4_sub1_4',
+          'subId': 'bab4_sub1',
+          'judulKartu': '4. Memakamkan jenazah',
+          'teksArab':
+              'دَفْنُ الْمَيِّتِ',
+          'teksLatin': 'Dafnul mayyit.',
+          'arti': 'Makamkan jenazah.',
+          'penjelasanAnak':
+              'Memakamkan berarti menguburkan jenazah di kubur dengan menghadapkan mukanya ke kiblat (Ka\'bah).',
+        },
+        // Sub 2: bab4_sub2 - 7 Rukun Shalat Jenazah (7 kartu slide)
+        {
+          'id': 'bab4_sub2_1',
+          'subId': 'bab4_sub2',
+          'judulKartu': '1. Niat',
+          'teksArab':
+              'نَوَيْتُ صَلاَةَ الْجَنَازَةِ',
+          'teksLatin': 'Nawaitu shalaatal janazah.',
+          'arti': 'Saya niat shalat jenazah.',
+          'penjelasanAnak':
+              'Niat di hati untuk shalat jenazah sebagai kewajiban bersama untuk saudara Muslim yang meninggal.',
+        },
+        {
+          'id': 'bab4_sub2_2',
+          'subId': 'bab4_sub2',
+          'judulKartu': '2. Takbir Pertama',
+          'teksArab': 'اللَّهُ أَكْبَرُ',
+          'teksLatin': 'Allahu Akbar.',
+          'arti': 'Allah Maha Besar.',
+          'penjelasanAnak': 'Takbir pertama diikuti dengan membaca Al-Fatihah.',
+        },
+        {
+          'id': 'bab4_sub2_3',
+          'subId': 'bab4_sub2',
+          'judulKartu': '3. Takbir Kedua',
+          'teksArab': 'اللَّهُ أَكْبَرُ',
+          'teksLatin': 'Allahu Akbar.',
+          'arti': 'Allah Maha Besar.',
+          'penjelasanAnak': 'Takbir kedua diikuti dengan membaca shalawat Ibrahimiyyah.',
+        },
+        {
+          'id': 'bab4_sub2_4',
+          'subId': 'bab4_sub2',
+          'judulKartu': '4. Takbir Ketiga',
+          'teksArab': 'اللَّهُ أَكْبَرُ',
+          'teksLatin': 'Allahu Akbar.',
+          'arti': 'Allah Maha Besar.',
+          'penjelasanAnak': 'Takbir ketiga diikuti dengan doa untuk jenazah.',
+        },
+        {
+          'id': 'bab4_sub2_5',
+          'subId': 'bab4_sub2',
+          'judulKartu': '5. Takbir Keempat',
+          'teksArab': 'اللَّهُ أَكْبَرُ',
+          'teksLatin': 'Allahu Akbar.',
+          'arti': 'Allah Maha Besar.',
+          'penjelasanAnak': 'Takbir keempat adalah takbir terakhir sebelum salam.',
+        },
+        {
+          'id': 'bab4_sub2_6',
+          'subId': 'bab4_sub2',
+          'judulKartu': '6. Salam Kanan',
+          'teksArab': 'السَّلاَمُ عَلَيْكُمْ',
+          'teksLatin': 'Assalaamu \'alaykum.',
+          'arti': 'Kesejahteraan padamu.',
+          'penjelasanAnak': 'Salam pertama diucapkan sambil menoleh ke kanan.',
+        },
+        {
+          'id': 'bab4_sub2_7',
+          'subId': 'bab4_sub2',
+          'judulKartu': '7. Salam Kiri',
+          'teksArab': 'السَّلاَمُ عَلَيْكُمْ',
+          'teksLatin': 'Assalaamu \'alaykum.',
+          'arti': 'Kesejahteraan padamu.',
+          'penjelasanAnak': 'Salam kedua diucapkan sambil menoleh ke kiri, shalat selesai.',
         },
       ],
     },
+    // ========================================================================
+    // BAB 5: ZAKAT
+    // ========================================================================
     {
       'bab': 5,
-      'judul': 'Bab 5: Doa Harian & Adab Anak Muslim',
-      'subjudul': 'Hafalan Doa & Akhlak Sehari-hari',
+      'judul': 'Bab 5: Zakat',
+      'subjudul': '6 Harta yang Wajib Dizakati',
       'items': [
+        // Sub 1: bab5_sub1 - 6 Harta yang Wajib Dizakati (6 kartu slide)
         {
-          'judulKartu': 'Doa Sebelum Makan',
+          'id': 'bab5_sub1_1',
+          'subId': 'bab5_sub1',
+          'judulKartu': '1. Hewan Ternak/An\'am',
           'teksArab':
-              'اَللّٰهُمَّ بَارِكْ لَنَا فِيْمَا رَزَقْتَنَا وَقِنَا عَذَابَ النَّارِ',
-          'teksLatin':
-              "Allaahumma baarik lanaa fiimaa razaqtanaa wa qinaa 'adzaaban naar.",
-          'arti':
-              'Ya Allah, berkahilah kami dalam rezeki yang telah Engkau berikan kepada kami dan peliharalah kami dari siksa api neraka.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Waktu Membaca',
-              'isiPenjelasan':
-                  'Dibaca tepat sebelum mulai menyuap makanan atau minuman.',
-            },
-            {
-              'judulPoin': 'Adab Makan',
-              'isiPenjelasan':
-                  'Mencuci tangan, duduk tenang, memakai tangan kanan, dan tidak mencela makanan.',
-            },
-          ],
+              'وَفِي أَنْعَامِهِمْ حَقًّا',
+          'teksLatin': 'Wa fi an\'aamihim haqqa.',
+          'arti': 'Dan dalam ternak mereka ada hak.',
+          'penjelasanAnak':
+              'Hewan ternak seperti unta, sapi, dan kambing wajib zakat jika jumlahnya sudah mencapai nisab dan telah dijaga selama satu tahun.',
         },
         {
-          'judulKartu': 'Doa Sesudah Makan',
+          'id': 'bab5_sub1_2',
+          'subId': 'bab5_sub1',
+          'judulKartu': '2. Emas & Perak/Naqdain',
           'teksArab':
-              'اَلْحَمْدُ لِلّٰهِ الَّذِيْ اَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مُسْلِمِيْنَ',
-          'teksLatin':
-              "Alhamdulillaahil ladzii ath'amanaa wa saqaanaa wa ja'alanaa muslimiin.",
-          'arti':
-              'Segala puji bagi Allah yang telah memberi kami makan dan minum serta menjadikan kami orang-orang muslim.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Bersyukur Setelah Kenyang',
-              'isiPenjelasan':
-                  'Bentuk rasa terima kasih kepada Allah atas nikmat makanan dan minuman.',
-            },
-            {
-              'judulPoin': 'Adab Selesai Makan',
-              'isiPenjelasan':
-                  'Menghabiskan makanan tanpa bersisa, mencuci tangan, dan membantu merapikan piring.',
-            },
-          ],
+              'وَالذَّهَبُ وَالْفِضَّتُ',
+          'teksLatin': 'Waz-zahabu wal-fiddatu.',
+          'arti': 'Emas dan perak.',
+          'penjelasanAnak':
+              'Emas wajib zakat jika sudah mencapai 85 gram dan perak 595 gram, disimpan selama satu tahun penuh (haul).',
         },
         {
-          'judulKartu': 'Doa Sebelum Tidur',
-          'teksArab': 'بِسْمِكَ اللّٰهُمَّ اَحْيَا وَبِسْمِكَ اَمُوْتُ',
-          'teksLatin': 'Bismikallaahumma ahyaa wa bismika amuut.',
-          'arti':
-              'Dengan menyebut nama-Mu ya Allah aku hidup, dan dengan menyebut nama-Mu aku mati.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Perlindungan Saat Tidur',
-              'isiPenjelasan':
-                  'Menyerahkan diri kepada Allah agar dijaga dari gangguan mimpi buruk.',
-            },
-            {
-              'judulPoin': 'Adab Sebelum Tidur',
-              'isiPenjelasan':
-                  'Berwudhu terlebih dahulu, membersihkan tempat tidur, dan berbaring miring ke kanan.',
-            },
-          ],
-        },
-        {
-          'judulKartu': 'Doa Bangun Tidur',
+          'id': 'bab5_sub1_3',
+          'subId': 'bab5_sub1',
+          'judulKartu': '3. Hasil Pertanian/Mu\'asyarat',
           'teksArab':
-              'اَلْحَمْدُ لِلّٰهِ الَّذِيْ اَحْيَانَا بَعْدَ مَا اَمَاتَنَا وَاِلَيْهِ النُّشُوْرُ',
-          'teksLatin':
-              "Alhamdulillaahil ladzii ahyaanaa ba'da maa amaatanaa wa ilaihin nusyuur.",
-          'arti':
-              'Segala puji bagi Allah yang telah menghidupkan kami kembali setelah mematikan kami, dan hanya kepada-Nya kami dibangkitkan.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Syukur di Pagi Hari',
-              'isiPenjelasan':
-                  'Bersyukur kepada Allah karena masih diberi kesempatan bangun dan beribadah.',
-            },
-            {
-              'judulPoin': 'Adab Bangun Tidur',
-              'isiPenjelasan':
-                  'Mengusap wajah, merapikan bantal dan selimut sendiri, lalu segera berwudhu untuk shalat Subuh.',
-            },
-          ],
+              'وَمَا أُخْرِجَتِ الْأَرْضُ',
+          'teksLatin': 'Wa ma akhrajatil ardu.',
+          'arti': 'Dan apa yang dikeluarkan bumi.',
+          'penjelasanAnak':
+              'Hasil pertanian seperti padi, gandum, dan kurma wajib zakat saat panen dengan kadar tertentu tanpa harus menunggu haul.',
         },
         {
-          'judulKartu': 'Doa untuk Kedua Orang Tua',
+          'id': 'bab5_sub1_4',
+          'subId': 'bab5_sub1',
+          'judulKartu': '4. Harta Perdagangan',
           'teksArab':
-              'رَبِّ اغْفِرْ لِيْ وَلِوَالِدَيَّ وَارْحَمْهُمَا كَمَا رَبَّيَانِيْ صَغِيْرًا',
-          'teksLatin':
-              'Rabbighfir lii wa liwaalidayya warhamhumaa kamaa rabbayaanii shaghiiraa.',
-          'arti':
-              'Ya Tuhanku, ampunilah dosaku dan dosa kedua orang tuaku, serta sayangilah keduanya sebagaimana mereka menyayangiku di waktu kecil.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Bakti Anak Shalih',
-              'isiPenjelasan':
-                  'Doa ini sangat dianjurkan dibaca setiap selesai shalat fardhu 5 waktu.',
-            },
-            {
-              'judulPoin': 'Adab kepada Orang Tua',
-              'isiPenjelasan':
-                  'Berbicara lembut, mematuhi nasihat baik ayah dan ibu, serta membantu di rumah.',
-            },
-          ],
+              'عَرَضُ تجَارَةٍ',
+          'teksLatin': 'Ardu tijarat.',
+          'arti': 'Barang dagangan.',
+          'penjelasanAnak':
+              'Barang yang disimpan untuk dijual kembali (dagangan) wajib zakat jika nilainya sudah mencapai nisab emas atau perak.',
         },
         {
-          'judulKartu': 'Doa Sebelum Belajar',
-          'teksArab': 'رَبِّ زِدْنِيْ عِلْمًا وَارْزُقْنِيْ فَهْمًا',
-          'teksLatin': "Rabbi zidnii 'ilmaa warzuqnii fahmaa.",
-          'arti':
-              'Ya Tuhanku, tambahkanlah ilmu kepadaku dan berilah aku pemahaman yang baik.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Memohon Ilmu Bermanfaat',
-              'isiPenjelasan':
-                  'Dibaca sebelum mulai belajar di sekolah, TPQ, maupun di rumah.',
-            },
-            {
-              'judulPoin': 'Adab Menuntut Ilmu',
-              'isiPenjelasan':
-                  'Duduk rapi, mendengarkan guru atau ustadz dengan tenang, dan rajin mengulang pelajaran.',
-            },
-          ],
-        },
-        {
-          'judulKartu': 'Doa Masuk Kamar Mandi (WC)',
+          'id': 'bab5_sub1_5',
+          'subId': 'bab5_sub1',
+          'judulKartu': '5. Harta Temuan/Rikaz',
           'teksArab':
-              'اَللّٰهُمَّ اِنِّيْ اَعُوْذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ',
-          'teksLatin':
-              "Allaahumma innii a'uudzu bika minal khubutsi wal khabaa'its.",
-          'arti':
-              'Ya Allah, sesungguhnya aku berlindung kepada-Mu dari godaan setan laki-laki dan setan perempuan.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Adab Masuk Kamar Mandi',
-              'isiPenjelasan':
-                  'Dibaca sebelum masuk ke dalam WC dan melangkah mendahulukan kaki kiri.',
-            },
-            {
-              'judulPoin': 'Larangan di Kamar Mandi',
-              'isiPenjelasan':
-                  "Tidak membawa tulisan ayat Al-Qur'an dan tidak berbicara di dalam kamar mandi.",
-            },
-          ],
+              'الرِّكَازُ',
+          'teksLatin': 'Ar-rikazu.',
+          'arti': 'Harta temuan.',
+          'penjelasanAnak':
+              'Harta yang ditemukan dalam tanah (harta kuno) wajib dikeluarkan sejumlah 20 persen (khums) segera setelah ditemukan.',
         },
         {
-          'judulKartu': 'Doa Keluar Kamar Mandi (WC)',
+          'id': 'bab5_sub1_6',
+          'subId': 'bab5_sub1',
+          'judulKartu': '6. Barang Tambang/Ma\'din',
           'teksArab':
-              'غُفْرَانَكَ اَلْحَمْدُ لِلّٰهِ الَّذِيْ اَذْهَبَ عَنِّي الْاَذَى وَعَافَانِيْ',
-          'teksLatin':
-              "Ghufraanaka alhamdulillaahil ladzii adzhaba 'annil adzaa wa 'aafaanii.",
-          'arti':
-              'Aku memohon ampunan-Mu ya Allah, segala puji bagi Allah yang telah menghilangkan kotoran dariku dan menyehatkanku.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Adab Keluar Kamar Mandi',
-              'isiPenjelasan':
-                  'Melangkah keluar mendahulukan kaki kanan lalu membaca doa ini.',
-            },
-            {
-              'judulPoin': 'Menjaga Kebersihan',
-              'isiPenjelasan':
-                  'Pastikan WC sudah disiram bersih dan air keran ditutup rapat sebelum keluar.',
-            },
-          ],
+              'الْمَعْدِنُ',
+          'teksLatin': 'Al-ma\'du.',
+          'arti': 'Tambang.',
+          'penjelasanAnak':
+              'Hasil tambang seperti emas, perak, minyak, dan mineral lain wajib zakat sebesar 20 persen (khums) setelah diekstraksi.',
         },
+      ],
+    },
+    // ========================================================================
+    // BAB 6: PUASA RAMADHAN
+    // ========================================================================
+    {
+      'bab': 6,
+      'judul': 'Bab 6: Puasa Ramadhan',
+      'subjudul': 'Syarat Sah & Wajib, Rukun Puasa, & Pembatal Puasa',
+      'items': [
+        // Sub 1: bab6_sub1 - Syarat Sah & Syarat Wajib Puasa (4 kartu slide)
         {
-          'judulKartu': 'Doa Keluar Rumah',
+          'id': 'bab6_sub1_1',
+          'subId': 'bab6_sub1',
+          'judulKartu': '1. Islam',
           'teksArab':
-              'بِسْمِ اللّٰهِ تَوَكَّلْتُ عَلَى اللّٰهِ لَا حَوْلَ وَلَا قُوَّةَ اِلَّا بِاللّٰهِ',
-          'teksLatin':
-              "Bismillaahi tawakkaltu 'alallaahi laa haula wa laa quwwata illaa billaah.",
-          'arti':
-              'Dengan menyebut nama Allah aku bertawakal kepada Allah, tiada daya dan kekuatan melainkan dengan pertolongan Allah.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Perlindungan di Perjalanan',
-              'isiPenjelasan':
-                  'Allah menjaga langkah anak muslim yang membaca doa ini saat berangkat sekolah atau mengaji.',
-            },
-            {
-              'judulPoin': 'Adab Keluar Rumah',
-              'isiPenjelasan':
-                  'Berpamitan dan mencium tangan orang tua serta melangkah dengan kaki kanan.',
-            },
-          ],
+              'الإِسْلَامُ',
+          'teksLatin': 'Al-Islaam.',
+          'arti': 'Islam.',
+          'penjelasanAnak':
+              'Puasa wajib bagi mereka yang beragama Islam. Non-Muslim tidak wajib berpuasa sebelum masuk Islam.',
         },
         {
-          'judulKartu': 'Doa Masuk Masjid',
-          'teksArab': 'اَللّٰهُمَّ افْتَحْ لِيْ اَبْوَابَ رَحْمَتِكَ',
-          'teksLatin': 'Allaahummaftah lii abwaaba rahmatik.',
-          'arti': 'Ya Allah, bukakanlah untukku pintu-pintu rahmat-Mu.',
-          'poinPenjelasan': [
-            {
-              'judulPoin': 'Adab Masuk Masjid',
-              'isiPenjelasan':
-                  'Mendahulukan kaki kanan saat masuk ke masjid sambil membaca doa ini.',
-            },
-            {
-              'judulPoin': 'Menjaga Ketenangan',
-              'isiPenjelasan':
-                  'Menjaga kebersihan masjid, tidak berlarian, dan menunaikan shalat tahiyatul masjid.',
-            },
-          ],
+          'id': 'bab6_sub1_2',
+          'subId': 'bab6_sub1',
+          'judulKartu': '2. Berakal',
+          'teksArab':
+              'الْعَقْلُ',
+          'teksLatin': 'Al-\'aql.',
+          'arti': 'Akal.',
+          'penjelasanAnak':
+              'Puasa wajib bagi yang berakal sebalah. Anak kecil yang belum baligh atau orang gila tidak wajib berpuasa.',
+        },
+        {
+          'id': 'bab6_sub1_3',
+          'subId': 'bab6_sub1',
+          'judulKartu': '3. Suci dari haid/nifas',
+          'teksArab':
+              'الْحَيْضُ وَالنِّفَاسُ',
+          'teksLatin': 'Al-haidu wan-nifaas.',
+          'arti': 'Haid dan nifas.',
+          'penjelasanAnak':
+              'Perempuan yang sedang haid atau nifas tidak wajib berpuasa dan harus mengganti puasa yang sudah ditinggalkan setelah suci.',
+        },
+        {
+          'id': 'bab6_sub1_4',
+          'subId': 'bab6_sub1',
+          'judulKartu': '4. Mengetahui waktu puasa',
+          'teksArab':
+              'مَعْرِفَةُ وَقْتِ الصَّوْمِ',
+          'teksLatin': "Ma'rifatul waqtish shawm.",
+          'arti': 'Mengetahui waktu puasa.',
+          'penjelasanAnak':
+              'Muslim wajib mengetahui waktu masuk fajar (awal puasa) dan maghrib (akhir puasa) agar puasa sah.',
+        },
+        // Sub 2: bab6_sub2 - 3 Rukun Puasa (3 kartu slide)
+        {
+          'id': 'bab6_sub2_1',
+          'subId': 'bab6_sub2',
+          'judulKartu': '1. Niat di malam hari',
+          'teksArab':
+              'نَوَيْتُ صَوْمَ غَدٍ',
+          'teksLatin': 'Nawaitu shauma ghadin.',
+          'arti': 'Saya niat berpuasa besok.',
+          'penjelasanAnak':
+              'Niat puasa harus dilakukan di malam hari sebelum subuh terbit. Niat cukup di hati, tidak perlu diucapkan keras.',
+        },
+        {
+          'id': 'bab6_sub2_2',
+          'subId': 'bab6_sub2',
+          'judulKartu': '2. Menahan diri dari pembatal puasa',
+          'teksArab':
+              'الإِمْسَاكُ عَنِ الْمُفَطِّرَاتِ',
+          'teksLatin': 'Al-imsaku \'anil muaththirat.',
+          'arti': 'Menahan diri dari hal yang membatalkan puasa.',
+          'penjelasanAnak':
+              'Dari fajar hingga maghrib kita wajib menahan diri dari makan, minum, dan hal lain yang membatalkan puasa.',
+        },
+        {
+          'id': 'bab6_sub2_3',
+          'subId': 'bab6_sub2',
+          'judulKartu': '3. Orang yang berpuasa',
+          'teksArab':
+              'صَاحِبُ الصَّوْمِ',
+          'teksLatin': 'Shaahibush shawm.',
+          'arti': 'Orang yang berpuasa.',
+          'penjelasanAnak':
+              'Orang yang berpuasa adalah Muslim yang baligh, berakal sehat, dan tidak haid/nifas.',
+        },
+        // Sub 3: bab6_sub3 - Pembatal Puasa (5 kartu slide)
+        {
+          'id': 'bab6_sub3_1',
+          'subId': 'bab6_sub3',
+          'judulKartu': '1. Makan/minum sengaja',
+          'teksArab':
+              'الأَكْلُ وَالشُّرْبُ عَمْدًا',
+          'teksLatin': 'Al-aklu wash-shurb-u amadan.',
+          'arti': 'Makan dan minum sengaja.',
+          'penjelasanAnak':
+              'Makan atau minum dengan sadar sengaja saat puasa membatalkan puasa. Kalau karena lupa, puasanya tetap sah.',
+        },
+        {
+          'id': 'bab6_sub3_2',
+          'subId': 'bab6_sub3',
+          'judulKartu': '2. Muntah sengaja',
+          'teksArab':
+              'الْقَيْءُ عَمْدًا',
+          'teksLatin': 'Al-qay-u amadan.',
+          'arti': 'Muntah sengaja.',
+          'penjelasanAnak':
+              'Muntah sengaja membatalkan puasa, tetapi muntah tidak sengaja karena sakit atau mual tidak membatalkan puasa.',
+        },
+        {
+          'id': 'bab6_sub3_3',
+          'subId': 'bab6_sub3',
+          'judulKartu': '3. Murtad',
+          'teksArab':
+              'الرِّدَّةُ',
+          'teksLatin': 'Ar-riddah.',
+          'arti': 'Murtad.',
+          'penjelasanAnak':
+              'Murtad adalah keluar dari agama Islam. Orang yang murtad puasanya batal dan harus kembali masuk Islam serta mengganti puasa.',
+        },
+        {
+          'id': 'bab6_sub3_4',
+          'subId': 'bab6_sub3',
+          'judulKartu': '4. Haid/nifas/melahirkan',
+          'teksArab':
+              'الْحَيْضُ وَالنِّفَاسُ',
+          'teksLatin': 'Al-haidu wan-nifaas.',
+          'arti': 'Haid dan nifas.',
+          'penjelasanAnak':
+              'Perempuan yang haid atau nifas puasanya batal dan harus mengganti puasa yang ditinggalkan setelah suci.',
+        },
+        {
+          'id': 'bab6_sub3_5',
+          'subId': 'bab6_sub3',
+          'judulKartu': '5. Hilang akal/pingsan sepanjang siang',
+          'teksArab':
+              'فَقْدُ الْعَقْلِ طُوَالَ الْيَوْمِ',
+          'teksLatin': 'Faqdu \'aqli thuwalal yawm.',
+          'arti': 'Hilangnya akal sepanjang hari.',
+          'penjelasanAnak':
+              'Pingsan terus-menerus dari fajar hingga maghrib menyebabkan puasa di hari itu tidak sah dan harus diganti.',
         },
       ],
     },
   ];
 
   static final List<Map<String, dynamic>> dataBabBelajar =
-      List.unmodifiable(_allBabBelajar.where((bab) => bab['bab'] != 5));
+      List.unmodifiable(_allBabBelajar);
 
   static List<Map<String, dynamic>> getPoinPenjelasan(
     Map<String, dynamic> item,

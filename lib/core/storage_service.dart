@@ -12,6 +12,7 @@ class StorageService {
   static const String keyTotalBintang = 'total_bintang';
   static const String keyLencana = 'lencana';
   static const String keyGuruMode = 'guru_mode';
+  static const String keySubMateriClaimed = 'claimed_submateri_';
 
   static const int totalIslands = 6;
   static const List<int> activeIslandIds = ProgressionFSM.activeIslandIds;
@@ -216,6 +217,20 @@ class StorageService {
   }
 
   int _clampNyawa(int value) => value < 0 ? 0 : value;
+
+  Future<bool> isSubMateriClaimed(String subId) async {
+    final sp = await SharedPreferences.getInstance();
+    return sp.getBool('${keySubMateriClaimed}$subId') ?? false;
+  }
+
+  Future<bool> claimSubMateriReward(String subId) async {
+    final alreadyClaimed = await isSubMateriClaimed(subId);
+    if (alreadyClaimed) return false;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool('${keySubMateriClaimed}$subId', true);
+    await tambahNyawa(2);
+    return true;
+  }
 
   Future<int> getTotalBintang() async {
     final sp = await SharedPreferences.getInstance();
