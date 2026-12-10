@@ -91,7 +91,7 @@ Future<void> openAdventureExam(WidgetTester tester) async {
   game.player.position.x = game.guardian.position.x -
       QalbuKidsAdventureGame.guardianCollisionDistance;
   game.update(0);
-  expect(game.fsm.gateState, GateState.quizActive);
+  expect(game.fsm.gateState, GateState.ustadzQuiz);
 
   tester.binding.scheduleFrame();
   await tester.pumpAndSettle(

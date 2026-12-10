@@ -233,40 +233,40 @@ void main() {
 
     test('gate collision starts the quiz and blocks movement', () {
       final fsm = AdventureFSM();
-      expect(fsm.beginQuiz(), isTrue);
+      expect(fsm.beginUstadzQuiz(), isTrue);
       expect(fsm.playerState, PlayerState.interact);
-      expect(fsm.gateState, GateState.quizActive);
+      expect(fsm.gateState, GateState.ustadzQuiz);
       expect(fsm.canMove, isFalse);
 
       fsm.updateMovement(true);
       expect(fsm.playerState, PlayerState.interact);
-      expect(fsm.beginQuiz(), isFalse);
+      expect(fsm.beginUstadzQuiz(), isFalse);
     });
 
     test('only a passing score unlocks the gate', () {
-      final fsm = AdventureFSM()..beginQuiz();
+      final fsm = AdventureFSM()..beginUstadzQuiz();
       expect(fsm.finishQuiz(skor: 59), isFalse);
       expect(fsm.gateState, GateState.locked);
       expect(fsm.playerState, PlayerState.idle);
 
-      expect(fsm.beginQuiz(), isTrue);
+      expect(fsm.beginUstadzQuiz(), isTrue);
       expect(fsm.finishQuiz(skor: 60), isTrue);
-      expect(fsm.gateState, GateState.unlocked);
+      expect(fsm.gateState, GateState.hasKey);
       expect(fsm.playerState, PlayerState.idle);
     });
 
     test('final gate uses the exact six-of-nine pass threshold', () {
-      final fsm = AdventureFSM()..beginQuiz();
+      final fsm = AdventureFSM()..beginUstadzQuiz();
       expect(fsm.finishQuiz(skor: 100, jumlahBenar: 5), isFalse);
       expect(fsm.gateState, GateState.locked);
 
-      expect(fsm.beginQuiz(), isTrue);
+      expect(fsm.beginUstadzQuiz(), isTrue);
       expect(fsm.finishQuiz(skor: 0, jumlahBenar: 6), isTrue);
-      expect(fsm.gateState, GateState.unlocked);
+      expect(fsm.gateState, GateState.hasKey);
     });
 
     test('canceling a quiz returns the gate to locked', () {
-      final fsm = AdventureFSM()..beginQuiz();
+      final fsm = AdventureFSM()..beginUstadzQuiz();
       fsm.cancelQuiz();
       expect(fsm.gateState, GateState.locked);
       expect(fsm.playerState, PlayerState.idle);
@@ -315,7 +315,7 @@ void main() {
       }
       expect(game.player.position.y, closeTo(groundY, 0.001));
 
-      game.fsm.beginQuiz();
+      game.fsm.beginUstadzQuiz();
       game.jump();
       expect(game.velocityY, 0);
       expect(game.isOnGround, isTrue);
@@ -895,7 +895,7 @@ void main() {
     }
     game.stopMoving();
     expect(triggers, 1);
-    expect(game.fsm.gateState, GateState.quizActive);
+    expect(game.fsm.gateState, GateState.ustadzQuiz);
     expect(game.fsm.playerState, PlayerState.interact);
     expect(
       game.player.position.x,
@@ -926,7 +926,7 @@ void main() {
     }
     game.stopMoving();
     expect(triggers, 2);
-    expect(game.fsm.gateState, GateState.quizActive);
+    expect(game.fsm.gateState, GateState.ustadzQuiz);
   });
 
   testWidgets('quiz triggers exactly at the guardian collision distance',
@@ -947,7 +947,7 @@ void main() {
     game.player.position.x = collisionX;
     game.update(0);
     expect(triggers, 1);
-    expect(game.fsm.gateState, GateState.quizActive);
+    expect(game.fsm.gateState, GateState.ustadzQuiz);
     expect(game.fsm.playerState, PlayerState.interact);
   });
 
@@ -965,7 +965,7 @@ void main() {
     game.player.faceDirection(-1);
     game.player.setWalkBob(0.01);
     game.setMoveRight(true);
-    game.fsm.beginQuiz();
+    game.fsm.beginUstadzQuiz();
     game.update(0);
     expect(game.camera.viewfinder.position.x, greaterThan(0));
 
@@ -985,9 +985,9 @@ void main() {
     expect(game.skyParallax.parallax!.baseVelocity.x, 0);
     expect(notifications, 0);
 
-    game.fsm.beginQuiz();
+    game.fsm.beginUstadzQuiz();
     game.completeQuiz(60);
-    expect(game.fsm.gateState, GateState.unlocked);
+    expect(game.fsm.gateState, GateState.hasKey);
     expect(game.gate.sprite, isNot(same(closedSprite)));
     expect(notifications, 1);
 
@@ -1596,7 +1596,7 @@ void main() {
             400 - game.size.x * QalbuKidsAdventureGame.cameraFocusRatio, 0.001),
       );
 
-      game.fsm.beginQuiz();
+      game.fsm.beginUstadzQuiz();
       game.completeQuiz(100);
       game.player.position.x = 900;
       game.update(0);
@@ -1620,7 +1620,7 @@ void main() {
     testWidgets('camera clamp keeps both viewport edges inside the world',
         (tester) async {
       final game = await _pumpAdventureGame(tester);
-      game.fsm.beginQuiz();
+      game.fsm.beginUstadzQuiz();
       game.completeQuiz(100);
 
       void expectVisibleAreaInsideWorld() {
@@ -2242,9 +2242,9 @@ void main() {
         tester,
         timeLimit: const Duration(seconds: 1),
       );
-      game.fsm.beginQuiz();
+      game.fsm.beginUstadzQuiz();
       game.completeQuiz(60);
-      expect(game.fsm.gateState, GateState.unlocked);
+      expect(game.fsm.gateState, GateState.hasKey);
 
       await tester.pump(const Duration(seconds: 2));
       expect(timerText(tester), '⏱️ 00:01');

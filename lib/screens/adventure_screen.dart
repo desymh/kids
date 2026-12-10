@@ -265,33 +265,62 @@ class _AdventureScreenState extends State<AdventureScreen> {
   Future<void> _showTimeExpiredDialog() async {
     if (!mounted || _timeoutDialogOpen) return;
     _timeoutDialogOpen = true;
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => PopScope(
         canPop: false,
-        child: AlertDialog(
-          key: const ValueKey('adventure-timeout-dialog'),
-          icon: const Icon(Icons.timer_off_outlined,
-              color: Colors.redAccent, size: 48),
-          title: const Text('⏰ Waktu Habis!'),
-          content: const Text(_pesanWaktuHabis),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _returnToMap();
-              },
-              child: const Text('Kembali ke Peta'),
+        child: Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 400,
+              maxHeight: maxDialogHeight,
             ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _restartIsland();
-              },
-              child: const Text('Ulangi Pulau'),
+            child: SingleChildScrollView(
+              child: AlertDialog(
+                key: const ValueKey('adventure-timeout-dialog'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                icon: const Icon(Icons.timer_off_outlined,
+                    color: Colors.redAccent, size: 40),
+                title: const Text(
+                  '⏰ Waktu Habis!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
+                contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                content: Text(
+                  _pesanWaktuHabis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      _returnToMap();
+                    },
+                    child: const Text('Kembali ke Peta'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      _restartIsland();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 40),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    child: const Text('Ulangi Pulau', style: TextStyle(fontSize: 14)),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -321,7 +350,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
   }
 
   void _handleGateTriggered() {
-    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
+    if (_returningToMap || _pauseDialogOpen) return;
     final gateState = _game!.fsm.gateState;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -330,16 +359,17 @@ class _AdventureScreenState extends State<AdventureScreen> {
           mode: AdventureQuizMode.finalGate,
           questions: _gateQuestions,
         ));
-      } else if (gateState == GateState.hasKey) {
+      } else if (gateState == GateState.hasKey || gateState == GateState.gatePuzzle) {
         unawaited(_showGatePuzzleDialog());
       }
     });
   }
 
   void _handleGuardianTouched() {
-    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
+    if (_returningToMap || _pauseDialogOpen) return;
     final gateState = _game!.fsm.gateState;
     // Allow quiz to start when state is locked OR already ustadzQuiz (game changes state before callback)
+    // Don't block on _showingQuiz when gateState is ustadzQuiz - allows re-opening if dialog was dismissed
     if (gateState == GateState.locked || gateState == GateState.ustadzQuiz) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -379,43 +409,410 @@ class _AdventureScreenState extends State<AdventureScreen> {
 
   Future<void> _showGatePuzzleDialog() async {
     if (_gatePuzzleDialogOpen || _returningToMap || _pauseDialogOpen) return;
+    final gateState = _game!.fsm.gateState;
+    // Allow opening when state is hasKey OR already gatePuzzle (re-open if dismissed)
+    if (gateState != GateState.hasKey && gateState != GateState.gatePuzzle) return;
+
     _gatePuzzleDialogOpen = true;
-    final rukunList = BankSoal.urutanRukun(widget.pulauId);
-    if (rukunList.isEmpty) {
+    try {
+      final rukunList = BankSoal.urutanRukun(widget.pulauId);
+      // Fallback: provide default 5 Rukun Islam if list is empty
+      final effectiveRukunList = rukunList.isNotEmpty
+          ? rukunList
+          : const [
+              'Syahadat',
+              'Shalat',
+              'Zakat',
+              'Puasa',
+              'Haji',
+            ];
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => _GatePuzzleDialog(
+          pulauId: widget.pulauId,
+          rukunSteps: effectiveRukunList,
+          onCompleted: (passed) {
+            Navigator.pop(dialogContext);
+            _game!.completeGatePuzzle(passed);
+            if (passed) {
+              _countdownTimer.cancel();
+              // Show success popup
+              unawaited(_showGatePuzzleSuccessDialog(effectiveRukunList));
+              if (mounted) {
+                _handleGateOpened();
+              }
+            } else {
+              // Show failure popup
+              unawaited(_showGatePuzzleFailedDialog(effectiveRukunList));
+            }
+          },
+        ),
+      );
+    } finally {
       _gatePuzzleDialogOpen = false;
-      return;
     }
+  }
+
+  Future<void> _showGatePuzzleSuccessDialog(List<String> rukunSteps) async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => _GatePuzzleDialog(
-        pulauId: widget.pulauId,
-        rukunSteps: rukunList,
-        onCompleted: (passed) {
-          Navigator.pop(dialogContext);
-          _game!.completeGatePuzzle(passed);
-          if (passed) {
-            _countdownTimer.cancel();
-          } else {
-            // Show message when puzzle fails (3 attempts used)
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                key: const ValueKey('gate-puzzle-failed'),
-                backgroundColor: Colors.red[700],
-                content: const Text(
-                    'Kesempatan habis! Kamu didorong mundur dari gerbang. Coba lagi dengan lebih teliti.'),
-                duration: const Duration(seconds: 3),
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: maxDialogHeight,
+          ),
+          child: SingleChildScrollView(
+            child: AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-            );
-          }
-          _gatePuzzleDialogOpen = false;
-          if (passed && mounted) {
-            _handleGateOpened();
-          }
-        },
+              backgroundColor: Colors.green[50],
+              title: Column(
+                children: [
+                  const Icon(
+                    Icons.lock_open_rounded,
+                    color: Colors.green,
+                    size: 64,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '🎉 Gerbang Terbuka!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.green[800],
+                    ),
+                  ),
+                ],
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 8),
+                  Text(
+                    'Selamat! Kamu berhasil menyusun urutan rukun dengan benar.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Colors.green[900],
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.green[200]!, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.green.withValues(alpha: 0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: rukunSteps.isNotEmpty
+                          ? rukunSteps.asMap().entries.map((entry) {
+                              final index = entry.key;
+                              final step = entry.value;
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        color: Colors.green[100],
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.green[400]!, width: 2),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          '${index + 1}',
+                                          style: TextStyle(
+                                            color: Colors.green[800],
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        step,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.green[900],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Colors.green[600],
+                                      size: 22,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList()
+                          : [
+                              Text(
+                                'Rukun Islam: Syahadat, Shalat, Zakat, Puasa, Haji',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.green[800],
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.emoji_events_rounded, color: Colors.amber[700], size: 28),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Kunci Gerbang Terpakai!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.amber[800],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              actions: [
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                  label: const Text(
+                    'Lanjutkan Petualangan',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green[700],
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 50),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
-    _gatePuzzleDialogOpen = false;
+  }
+
+  Future<void> _showGatePuzzleFailedDialog(List<String> rukunSteps) async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: maxDialogHeight,
+          ),
+          child: SingleChildScrollView(
+            child: AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              backgroundColor: Colors.red[50],
+              title: Column(
+                children: [
+                  const Icon(
+                    Icons.lock_outline_rounded,
+                    color: Colors.red,
+                    size: 64,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '😢 Kesempatan Habis',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.red[800],
+                    ),
+                  ),
+                ],
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 8),
+                  Text(
+                    'Kamu telah menggunakan 3x kesempatan. Gerbang tetap terkunci.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Colors.red[900],
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.red[200]!, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.red.withValues(alpha: 0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.info_outline_rounded, color: Colors.amber[700], size: 24),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Urutan yang benar:',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.red[900],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        ...rukunSteps.isNotEmpty
+                            ? rukunSteps.asMap().entries.map((entry) {
+                                final index = entry.key;
+                                final step = entry.value;
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 3),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: Colors.red[100],
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.red[400]!, width: 2),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            '${index + 1}',
+                                            style: TextStyle(
+                                              color: Colors.red[800],
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Flexible(
+                                        child: Text(
+                                          step,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.red[800],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList()
+                            : [
+                                Text(
+                                  'Rukun Islam: Syahadat, Shalat, Zakat, Puasa, Haji',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.red[800],
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Kunci Gerbang masih ada di tanganmu! Coba lagi ya.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.amber[800],
+                    ),
+                  ),
+                ],
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              actions: [
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(Icons.restart_alt_rounded, color: Colors.white, size: 20),
+                  label: const Text(
+                    'Coba Lagi',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red[700],
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 50),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _handleGateOpened() async {
@@ -468,157 +865,168 @@ class _AdventureScreenState extends State<AdventureScreen> {
   }) async {
     if (_showingQuiz || _returningToMap || _timerExpired) return;
     _showingQuiz = true;
-    final nyawa = await _storage.getNyawa();
-    if (!mounted) {
-      _showingQuiz = false;
-      return;
-    }
-    if (_timerExpired) {
-      _showingQuiz = false;
-      _game!.pauseEngine();
-      return;
-    }
-    setState(() => _nyawa = nyawa);
-
-    if (mode == AdventureQuizMode.finalGate && nyawa <= 0) {
-      _quizDialogVisible = true;
-      await _showNyawaHabisDialog();
-      _quizDialogVisible = false;
+    try {
+      final nyawa = await _storage.getNyawa();
       if (!mounted) return;
-      _showingQuiz = false;
-      _game!.cancelQuiz();
-      if (_timerExpired) _game!.pauseEngine();
-      return;
-    }
+      if (_timerExpired) {
+        _game!.pauseEngine();
+        return;
+      }
+      setState(() => _nyawa = nyawa);
 
-    // Ensure we have questions - fallback if empty
-    final effectiveQuestions = questions.isNotEmpty
-        ? questions
-        : BankSoal.getSoalPetualangan(widget.pulauId).take(9).toList();
-
-    _game!.pauseEngine();
-    _quizDialogVisible = true;
-    final result = await showDialog<AdventureQuizResult>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AdventureQuizDialog(
-        pulauId: widget.pulauId,
-        namaPulau: widget.namaPulau,
-        initialNyawa: nyawa,
-        mode: mode,
-        questions: effectiveQuestions,
-        onNyawaChanged: (value) {
-          if (mounted) setState(() => _nyawa = value);
-        },
-      ),
-    );
-    _quizDialogVisible = false;
-    if (!mounted) return;
-    if (_timerExpired) {
-      _showingQuiz = false;
-      if (chest != null) {
-        _game!.cancelTreasureChest(chest);
-      } else {
+      if (mode == AdventureQuizMode.finalGate && nyawa <= 0) {
+        _quizDialogVisible = true;
+        await _showNyawaHabisDialog();
+        _quizDialogVisible = false;
+        if (!mounted) return;
         _game!.cancelQuiz();
+        if (_timerExpired) _game!.pauseEngine();
+        return;
       }
+
+      // Ensure we have questions - fallback if empty
+      final effectiveQuestions = questions.isNotEmpty
+          ? questions
+          : BankSoal.getSoalPetualangan(widget.pulauId).take(9).toList();
+
       _game!.pauseEngine();
-      return;
-    }
-
-    _game!.resumeEngine();
-    _showingQuiz = false;
-
-    if (chest != null) {
-      if (result == null) {
-        _game!.cancelTreasureChest(chest);
-      } else {
-        setState(() => _nyawa = result.nyawa);
-        _game!.completeTreasureChest(chest);
-      }
-      return;
-    }
-
-    if (result == null) {
-      // User closed dialog without completing - cancel quiz and reset FSM
-      _game!.cancelQuiz();
-      return;
-    }
-
-    setState(() => _nyawa = result.nyawa);
-    _game!.completeQuiz(
-      result.skor,
-      jumlahBenar: result.jumlahBenar,
-    );
-    await _saveAdventureProgress(result);
-    if (!mounted) return;
-    if (!result.passed) {
-      final message = result.completedAll
-          ? 'Ujian tidak lulus (${result.jumlahBenar}/9 benar). Minimal 3 benar untuk mendapatkan Kunci Gerbang. Silakan coba ujian Ustadz lagi!'
-          : _pesanNyawaHabis;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          key: const ValueKey('adventure-quiz-failed-notification'),
-          backgroundColor: Colors.red[700],
-          content: Text(message),
+      _quizDialogVisible = true;
+      final result = await showDialog<AdventureQuizResult>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AdventureQuizDialog(
+          pulauId: widget.pulauId,
+          namaPulau: widget.namaPulau,
+          initialNyawa: nyawa,
+          mode: mode,
+          questions: effectiveQuestions,
+          onNyawaChanged: (value) {
+            if (mounted) setState(() => _nyawa = value);
+          },
         ),
       );
-      return;
-    }
+      _quizDialogVisible = false;
+      if (!mounted) return;
+      if (_timerExpired) {
+        if (chest != null) {
+          _game!.cancelTreasureChest(chest);
+        } else {
+          _game!.cancelQuiz();
+        }
+        _game!.pauseEngine();
+        return;
+      }
 
-    // Quiz lulus - pemain mendapatkan Kunci Gerbang (gateState = hasKey)
-    _game!.stopMoving();
-    if (!mounted) return;
-    if (result.perfect) await _showPerfectTrophyDialog();
-    if (!mounted) return;
-    await _showKeyObtainedDialog(result);
+      _game!.resumeEngine();
+
+      if (chest != null) {
+        if (result == null) {
+          _game!.cancelTreasureChest(chest);
+        } else {
+          setState(() => _nyawa = result.nyawa);
+          _game!.completeTreasureChest(chest);
+        }
+        return;
+      }
+
+      if (result == null) {
+        // User closed dialog without completing - cancel quiz and reset FSM
+        _game!.cancelQuiz();
+        return;
+      }
+
+      setState(() => _nyawa = result.nyawa);
+      _game!.completeQuiz(
+        result.skor,
+        jumlahBenar: result.jumlahBenar,
+      );
+      await _saveAdventureProgress(result);
+      if (!mounted) return;
+      if (!result.passed) {
+        final message = result.completedAll
+            ? 'Ujian tidak lulus (${result.jumlahBenar}/9 benar). Minimal 3 benar untuk mendapatkan Kunci Gerbang. Silakan coba ujian Ustadz lagi!'
+            : _pesanNyawaHabis;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            key: const ValueKey('adventure-quiz-failed-notification'),
+            backgroundColor: Colors.red[700],
+            content: Text(message),
+          ),
+        );
+        return;
+      }
+
+      // Quiz lulus - pemain mendapatkan Kunci Gerbang (gateState = hasKey)
+      _game!.stopMoving();
+      if (!mounted) return;
+      if (result.perfect) await _showPerfectTrophyDialog();
+      if (!mounted) return;
+      await _showKeyObtainedDialog(result);
+    } finally {
+      _showingQuiz = false;
+    }
   }
 
   Future<void> _showKeyObtainedDialog(AdventureQuizResult result) async {
     final starsText = result.stars == 3
         ? '3 Bintang + Piala Penghargaan!'
         : '${result.stars} Bintang';
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('adventure-key-obtained-dialog'),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: const Text(
-          '🔑 Kunci Gerbang Didapatkan!',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Text(
-              'Skor: ${result.jumlahBenar}/9 benar',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              starsText,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Selamat! Kamu lulus ujian Ustadz dan mendapatkan 🔑 Kunci Gerbang! Sekarang melangkahlah ke Pintu Gerbang untuk membukanya.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Mengerti'),
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: maxDialogHeight,
           ),
-        ],
+          child: SingleChildScrollView(
+            child: AlertDialog(
+              key: const ValueKey('adventure-key-obtained-dialog'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                '🔑 Kunci Gerbang Didapatkan!',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 4),
+                  Text(
+                    'Skor: ${result.jumlahBenar}/9 benar',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    starsText,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Selamat! Kamu lulus ujian Ustadz dan mendapatkan 🔑 Kunci Gerbang! Sekarang melangkahlah ke Pintu Gerbang untuk membukanya.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Mengerti'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -627,84 +1035,100 @@ class _AdventureScreenState extends State<AdventureScreen> {
     if (_pauseDialogOpen) return;
     _pauseDialogOpen = true;
     _game!.pauseEngine();
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('adventure-pause-dialog'),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        backgroundColor: Colors.teal[50],
-        title: const Text(
-          '⏸️ Jeda Petualangan',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              key: const ValueKey('pause-resume'),
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _pauseDialogOpen = false;
-                _game!.resumeEngine();
-              },
-              icon: const Icon(Icons.play_arrow_rounded, color: Colors.green),
-              label: const Text(
-                '▶️ Lanjutkan',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: maxDialogHeight,
+          ),
+          child: SingleChildScrollView(
+            child: AlertDialog(
+              key: const ValueKey('adventure-pause-dialog'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green[50],
-                foregroundColor: Colors.green[900],
-                minimumSize: const Size(double.infinity, 48),
+              backgroundColor: Colors.teal[50],
+              title: const Text(
+                '⏸️ Jeda Petualangan',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 6),
+                  ElevatedButton.icon(
+                    key: const ValueKey('pause-resume'),
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      _pauseDialogOpen = false;
+                      _game!.resumeEngine();
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, color: Colors.green, size: 20),
+                    label: const Text(
+                      '▶️ Lanjutkan',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green[50],
+                      foregroundColor: Colors.green[900],
+                      minimumSize: const Size(double.infinity, 44),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    key: const ValueKey('pause-restart'),
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      _pauseDialogOpen = false;
+                      _game!.resumeEngine();
+                      _restartIsland();
+                    },
+                    icon: const Icon(Icons.restart_alt_rounded, color: Colors.amber, size: 20),
+                    label: const Text(
+                      '🔄 Mulai dari Awal',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.amber[50],
+                      foregroundColor: Colors.amber[900],
+                      minimumSize: const Size(double.infinity, 44),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    key: const ValueKey('pause-exit'),
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      _pauseDialogOpen = false;
+                      _game!.resumeEngine();
+                      _returnToMap();
+                    },
+                    icon: const Icon(Icons.home_rounded, color: Colors.red, size: 20),
+                    label: const Text(
+                      '🏠 Keluar',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red[50],
+                      foregroundColor: Colors.red[900],
+                      minimumSize: const Size(double.infinity, 44),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            ElevatedButton.icon(
-              key: const ValueKey('pause-restart'),
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _pauseDialogOpen = false;
-                _game!.resumeEngine();
-                _restartIsland();
-              },
-              icon: const Icon(Icons.restart_alt_rounded, color: Colors.amber),
-              label: const Text(
-                '🔄 Mulai dari Awal',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.amber[50],
-                foregroundColor: Colors.amber[900],
-                minimumSize: const Size(double.infinity, 48),
-              ),
-            ),
-            const SizedBox(height: 10),
-            ElevatedButton.icon(
-              key: const ValueKey('pause-exit'),
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _pauseDialogOpen = false;
-                _game!.resumeEngine();
-                _returnToMap();
-              },
-              icon: const Icon(Icons.home_rounded, color: Colors.red),
-              label: const Text(
-                '🏠 Keluar',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red[50],
-                foregroundColor: Colors.red[900],
-                minimumSize: const Size(double.infinity, 48),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
       ),
     ).whenComplete(() {
@@ -713,18 +1137,43 @@ class _AdventureScreenState extends State<AdventureScreen> {
   }
 
   Future<void> _showNyawaHabisDialog() async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('❤️ Nyawa Habis'),
-        content: const Text(_pesanNyawaHabis),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Mengerti'),
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: maxDialogHeight,
           ),
-        ],
+          child: SingleChildScrollView(
+            child: AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                '❤️ Nyawa Habis',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              content: Text(
+                _pesanNyawaHabis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13),
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Mengerti'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -741,24 +1190,50 @@ class _AdventureScreenState extends State<AdventureScreen> {
   }
 
   Future<void> _showPerfectTrophyDialog() async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('adventure-perfect-trophy-dialog'),
-        icon: const Icon(Icons.emoji_events_rounded,
-            color: Colors.amber, size: 56),
-        title: Text('🏆 Piala Penghargaan Pulau $_displayPulauId'),
-        content: Text(
-          '🏆 LUAR BIASA! 9/9 Benar Sempurna! Piala Penghargaan Pulau $_displayPulauId Terbuka!',
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Lanjut'),
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: maxDialogHeight,
           ),
-        ],
+          child: SingleChildScrollView(
+            child: AlertDialog(
+              key: const ValueKey('adventure-perfect-trophy-dialog'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              icon: const Icon(Icons.emoji_events_rounded,
+                  color: Colors.amber, size: 48),
+              title: Text(
+                '🏆 Piala Penghargaan Pulau $_displayPulauId',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              content: Text(
+                '🏆 LUAR BIASA! 9/9 Benar Sempurna! Piala Penghargaan Pulau $_displayPulauId Terbuka!',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13),
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              actions: [
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 40),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                  ),
+                  child: const Text('Lanjut', style: TextStyle(fontSize: 14)),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -851,21 +1326,25 @@ class _AdventureScreenState extends State<AdventureScreen> {
           Positioned(
             top: padding.top + 12,
             right: padding.right + 12,
+            child: _HudButton(
+              icon: Icons.pause_circle_filled_rounded,
+              onPressed: _returningToMap || _pauseDialogOpen
+                  ? () {}
+                  : () => _showPauseDialog(),
+            ),
+          ),
+          Positioned(
+            top: padding.top + 12,
+            right: padding.right + 12 + 52 + 8,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _HudButton(
-                  icon: Icons.pause_circle_filled_rounded,
-                  onPressed: _returningToMap || _pauseDialogOpen
-                      ? () {}
-                      : () => _showPauseDialog(),
-                ),
-                const SizedBox(width: 8),
                 _KeyIndicator(
                   key: const ValueKey('adventure-key-indicator'),
                   gateState: _game!.fsm.gateState,
                   hasKey: _game!.fsm.hasKey,
                   onTalkToUstadz: _handleGuardianTouched,
+                  onOpenGatePuzzle: _showGatePuzzleDialog,
                 ),
                 const SizedBox(width: 8),
                 _HudStatCapsule(
@@ -1063,12 +1542,14 @@ class _KeyIndicator extends StatelessWidget {
   final GateState gateState;
   final bool hasKey;
   final VoidCallback? onTalkToUstadz;
+  final VoidCallback? onOpenGatePuzzle;
 
   const _KeyIndicator({
     super.key,
     required this.gateState,
     required this.hasKey,
     this.onTalkToUstadz,
+    this.onOpenGatePuzzle,
   });
 
   @override
@@ -1078,7 +1559,9 @@ class _KeyIndicator extends StatelessWidget {
     Color textColor;
     IconData icon;
     bool showTalkButton = false;
+    bool showGatePuzzleButton = false;
     bool isClickable = false;
+    VoidCallback? clickCallback;
 
     switch (gateState) {
       case GateState.locked:
@@ -1088,6 +1571,7 @@ class _KeyIndicator extends StatelessWidget {
         icon = Icons.lock_outline;
         showTalkButton = true; // Show button to manually trigger quiz
         isClickable = true; // Whole indicator clickable
+        clickCallback = onTalkToUstadz;
         break;
       case GateState.ustadzQuiz:
         text = '📝 Ujian Ustadz...';
@@ -1095,18 +1579,24 @@ class _KeyIndicator extends StatelessWidget {
         textColor = Colors.blue[700]!;
         icon = Icons.quiz_outlined;
         isClickable = true; // Clickable to re-open quiz if dismissed
+        clickCallback = onTalkToUstadz;
         break;
       case GateState.hasKey:
         text = '🔑 Kunci Siap — Sentuh Gerbang!';
         bgColor = Colors.amber[50]!;
         textColor = Colors.amber[800]!;
         icon = Icons.key_rounded;
+        showGatePuzzleButton = true;
+        isClickable = true; // Whole indicator clickable
+        clickCallback = onOpenGatePuzzle;
         break;
       case GateState.gatePuzzle:
         text = '🔐 Susun Urutan Rukun';
         bgColor = Colors.purple[50]!;
         textColor = Colors.purple[700]!;
         icon = Icons.lock_open_rounded;
+        isClickable = true; // Clickable to re-open puzzle if dismissed
+        clickCallback = onOpenGatePuzzle;
         break;
       case GateState.unlocked:
         text = '🔓 Gerbang Terbuka';
@@ -1173,14 +1663,44 @@ class _KeyIndicator extends StatelessWidget {
               ),
             ),
           ],
+          if (showGatePuzzleButton && onOpenGatePuzzle != null) ...[
+            const SizedBox(width: 12),
+            InkWell(
+              onTap: onOpenGatePuzzle,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.purple[100],
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.purple[300]!, width: 1.5),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_open_rounded, color: Colors.purple[700], size: 16),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Buka',
+                      style: TextStyle(
+                        color: Colors.purple[700],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
 
-    // Make the whole indicator clickable when in locked or ustadzQuiz state
-    if (isClickable && onTalkToUstadz != null) {
+    // Make the whole indicator clickable when in locked, ustadzQuiz, hasKey, or gatePuzzle state
+    if (isClickable && clickCallback != null) {
       return InkWell(
-        onTap: onTalkToUstadz,
+        onTap: clickCallback,
         borderRadius: BorderRadius.circular(999),
         child: indicator,
       );
@@ -1842,199 +2362,177 @@ class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     return Dialog(
-      insetPadding: const EdgeInsets.all(24),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.teal[50],
-          borderRadius: BorderRadius.circular(20),
+      insetPadding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: maxDialogHeight,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.lock_outline_rounded,
-              color: Colors.teal,
-              size: 56,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.teal[50],
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Susun Urutan Rukun',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: Colors.teal,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Pulau ${ProgressionFSM.displayIslandNumber(widget.pulauId)}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: Colors.teal[900],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Sentuh langkah di bawah lalu susun ke slot di atas dengan benar!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.teal[700],
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Attempts indicator
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                _attemptsLeft,
-                (index) => const Icon(
-                  Icons.favorite_rounded,
-                  color: Colors.red,
-                  size: 20,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  color: Colors.teal,
+                  size: 40,
                 ),
-              ),
-            ),
-            if (_feedbackMessage != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.amber[50],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber[200]!),
-                ),
-                child: Text(
-                  _feedbackMessage!,
+                const SizedBox(height: 10),
+                Text(
+                  'Susun Urutan Rukun',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.amber[900],
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.teal,
                   ),
                 ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            // Ordered slots at the top (visual result)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(widget.rukunSteps.length, (slotIndex) {
-                final step = _orderedSlots[slotIndex];
-                final isFilled = step != null;
-                return Container(
-                  width: 120,
-                  height: 56,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: isFilled ? Colors.green[100] : Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isFilled ? Colors.green[600]! : Colors.teal[300]!,
-                      width: 2,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      isFilled
-                          ? '${slotIndex + 1}. $step'
-                          : '${slotIndex + 1}.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isFilled ? Colors.green[900] : Colors.grey[500],
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 24),
-            // Available shuffled steps at the bottom
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              alignment: WrapAlignment.center,
-              children: List.generate(_shuffledSteps.length, (index) {
-                final isUsed = _shuffledStepUsed[index];
-                return GestureDetector(
-                  onTap: isUsed ? null : () => _handleStepTap(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isUsed
-                          ? Colors.grey[100]
-                          : Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isUsed
-                            ? Colors.grey[300]!
-                            : Colors.teal[300]!,
-                        width: 2,
-                      ),
-                    ),
-                    child: Text(
-                      _shuffledSteps[index],
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isUsed
-                            ? Colors.grey[500]
-                            : Colors.teal[900],
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-            if (_puzzleSolved) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.green[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Urutan benar! Gerbang terbuka!',
+                const SizedBox(height: 6),
+                Text(
+                  'Pulau ${ProgressionFSM.displayIslandNumber(widget.pulauId)}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.green[800],
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
+                    color: Colors.teal[900],
                   ),
                 ),
-              ),
-            ],
-            if (_puzzleFailed) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Kesempatan habis. Sentuh ulang Pintu Gerbang untuk mencoba lagi.',
+                const SizedBox(height: 10),
+                Text(
+                  'Sentuh langkah di bawah lalu susun ke slot di atas dengan benar!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.red[800],
-                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    color: Colors.teal[700],
                   ),
                 ),
-              ),
-            ],
-          ],
+                const SizedBox(height: 10),
+                // Attempts indicator
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    _attemptsLeft,
+                    (index) => const Icon(
+                      Icons.favorite_rounded,
+                      color: Colors.red,
+                      size: 18,
+                    ),
+                  ),
+                ),
+                if (_feedbackMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.amber[50],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.amber[200]!),
+                    ),
+                    child: Text(
+                      _feedbackMessage!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.amber[900],
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                // Ordered slots at the top (visual result) - use Wrap for responsiveness
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: List.generate(widget.rukunSteps.length, (slotIndex) {
+                    final step = _orderedSlots[slotIndex];
+                    final isFilled = step != null;
+                    return Container(
+                      width: 100,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isFilled ? Colors.green[100] : Colors.grey[100],
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isFilled ? Colors.green[600]! : Colors.teal[300]!,
+                          width: 2,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          isFilled
+                              ? '${slotIndex + 1}. $step'
+                              : '${slotIndex + 1}.',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isFilled ? Colors.green[900] : Colors.grey[500],
+                            fontWeight: FontWeight.w800,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 14),
+                // Available shuffled steps at the bottom
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: List.generate(_shuffledSteps.length, (index) {
+                    final isUsed = _shuffledStepUsed[index];
+                    return GestureDetector(
+                      onTap: isUsed ? null : () => _handleStepTap(index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isUsed
+                              ? Colors.grey[100]
+                              : Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isUsed
+                                ? Colors.grey[300]!
+                                : Colors.teal[300]!,
+                            width: 2,
+                          ),
+                        ),
+                        child: Text(
+                          _shuffledSteps[index],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isUsed
+                                ? Colors.grey[500]
+                                : Colors.teal[900],
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 8), // bottom padding
+              ],
+            ),
+          ),
         ),
       ),
     );

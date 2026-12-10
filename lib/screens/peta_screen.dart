@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -307,12 +306,6 @@ class _PetaScreenState extends State<PetaScreen> {
                             center: layout.centers[index],
                             islandSize: layout.islandSizes[index],
                           ),
-                        if (activeIndex >= 0)
-                          _buildAdventurePrompt(
-                            island: _pulau[activeIndex],
-                            center: layout.centers[activeIndex],
-                            islandSize: layout.islandSizes[activeIndex],
-                          ),
                       ],
                     ),
                   ),
@@ -363,75 +356,6 @@ class _PetaScreenState extends State<PetaScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildAdventurePrompt({
-    required _Island island,
-    required Offset center,
-    required double islandSize,
-  }) {
-    final islandTop = center.dy - islandSize / 2;
-    const characterHeightRatio = 0.36;
-    const standingYRatio = 0.70;
-    final characterHeight = math.min(110.0, islandSize * characterHeightRatio);
-    final characterWidth = characterHeight * 129 / 225;
-    const goWidth = 38.0;
-    const goHeight = 24.0;
-    const goGap = 6.0;
-    final promptWidth = characterWidth + goWidth + goGap;
-
-    return Positioned(
-      key: const ValueKey('peta-adventure-action'),
-      left: center.dx - promptWidth / 2,
-      top: islandTop + islandSize * standingYRatio - characterHeight,
-      width: promptWidth,
-      height: characterHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: _AdventureZaid(
-                key: const ValueKey('peta-active-avatar'),
-                height: characterHeight,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Material(
-              color: const Color(0xFF35A85F),
-              borderRadius: BorderRadius.circular(8),
-              elevation: 2,
-              shadowColor: const Color(0xFF326F69),
-              child: InkWell(
-                key: ValueKey('peta-go-${island.no}'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => _openIsland(island),
-                child: SizedBox(
-                  width: goWidth,
-                  height: goHeight,
-                  child: const Center(
-                    child: Text(
-                      'GO',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -709,121 +633,5 @@ class _BubblePathPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BubblePathPainter oldDelegate) {
     return oldDelegate.points != points || oldDelegate.islandSize != islandSize;
-  }
-}
-
-class _AdventureZaid extends StatefulWidget {
-  final double height;
-
-  const _AdventureZaid({
-    super.key,
-    required this.height,
-  });
-
-  @override
-  State<_AdventureZaid> createState() => _AdventureZaidState();
-}
-
-class _AdventureZaidState extends State<_AdventureZaid> {
-  static const String _asset = 'assets/images/zaid_spritesheet.png';
-
-  ImageStream? _imageStream;
-  ImageInfo? _imageInfo;
-  late final ImageStreamListener _imageListener;
-
-  @override
-  void initState() {
-    super.initState();
-    _imageListener = ImageStreamListener(_handleImage);
-    _imageStream = const AssetImage(_asset).resolve(ImageConfiguration.empty);
-    _imageStream!.addListener(_imageListener);
-  }
-
-  void _handleImage(ImageInfo value, bool synchronouslyLoaded) {
-    if (!mounted) {
-      value.dispose();
-      return;
-    }
-    final previous = _imageInfo;
-    setState(() => _imageInfo = value);
-    previous?.dispose();
-  }
-
-  @override
-  void dispose() {
-    _imageStream?.removeListener(_imageListener);
-    _imageInfo?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final width = widget.height * 129 / 225;
-    return Semantics(
-      label: 'Zaid siap berpetualang',
-      image: true,
-      child: SizedBox(
-        width: width,
-        height: widget.height,
-        child: CustomPaint(
-          key: const ValueKey('peta-adventure-zaid-paint'),
-          painter: _AdventureZaidPainter(_imageInfo?.image),
-        ),
-      ),
-    );
-  }
-}
-
-class _AdventureZaidPainter extends CustomPainter {
-  static const int _frameCount = 4;
-  static const double _contentLeft = 12;
-  static const double _contentTop = 65;
-  static const double _contentWidth = 129;
-  static const double _contentHeight = 225;
-
-  final ui.Image? image;
-
-  const _AdventureZaidPainter(this.image);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawOval(
-      Rect.fromLTWH(
-        size.width * 0.18,
-        size.height * 0.96,
-        size.width * 0.64,
-        size.height * 0.035,
-      ),
-      Paint()
-        ..color = const Color(0xFF326F69).withValues(alpha: 0.20)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1),
-    );
-
-    final sprite = image;
-    if (sprite == null) return;
-    final frameWidth = sprite.width / _frameCount;
-    final sourceLeft = math.min(
-      _contentLeft,
-      math.max(0.0, frameWidth - _contentWidth),
-    );
-    final source = Rect.fromLTWH(
-      sourceLeft,
-      _contentTop,
-      _contentWidth,
-      _contentHeight,
-    );
-    canvas.drawImageRect(
-      sprite,
-      source,
-      Offset.zero & size,
-      Paint()
-        ..isAntiAlias = true
-        ..filterQuality = ui.FilterQuality.medium,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _AdventureZaidPainter oldDelegate) {
-    return oldDelegate.image != image;
   }
 }

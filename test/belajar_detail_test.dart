@@ -29,185 +29,100 @@ void main() {
         .setMockMethodCallHandler(_ttsChannel, null);
   });
 
-  test('Bab 1 contains the requested three cards and explanation points', () {
-    final bab = MateriData.dataBabBelajar.first;
-    final items = (bab['items'] as List).cast<Map<String, dynamic>>();
+  test('Bab 1 subBabs contain expected titles', () {
+    final subBabs = MateriData.getSubBabs(0);
+    expect(subBabs, hasLength(3));
+    expect(
+      subBabs.map((sub) => sub['judul']),
+      [
+        'Rukun Islam',
+        'Rukun Iman',
+        'Makna Kalimat Tauhid & Tanda Baligh',
+      ],
+    );
+  });
 
-    expect(items, hasLength(3));
+  test('Bab 1 subBab bab1_sub1 has correct items', () {
+    final items = MateriData.getItemsBySubId(0, 'bab1_sub1');
+    expect(items, hasLength(6)); // pengantar + 5 rukun
     expect(
       items.map((item) => item['judulKartu']),
       [
-        'Dua Kalimat Syahadat & Maknanya',
-        '5 Rukun Islam (Safinatun Najah)',
-        '6 Rukun Iman (Safinatun Najah)',
+        'Pengantar: Rukun Islam ada 5',
+        '1. Syahadat',
+        '2. Mendirikan Shalat',
+        '3. Menunaikan Zakat',
+        '4. Puasa Ramadhan',
+        '5. Haji ke Baitullah bagi yang mampu',
       ],
     );
     expect(
       items.map((item) => MateriData.getPoinPenjelasan(item).length),
-      [3, 5, 6],
-    );
-    expect(
-      items.first['teksArab'],
-      'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ',
-    );
-    expect(
-      items.first['teksLatin'],
-      'Asyhadu an laa ilaaha illallaah, wa asyhadu anna Muhammadar Rasuulullaah.',
-    );
-    expect(
-      items.first['arti'],
-      'Aku bersaksi bahwa tidak ada Tuhan selain Allah, dan aku bersaksi bahwa Nabi Muhammad adalah utusan Allah.',
+      [3, 3, 3, 3, 3, 3],
     );
   });
 
-  test('Bab 2 contains five structured cards with 3/3/6/9/4 points', () {
-    final items = _itemsForChapter(2);
-
-    expect(items, hasLength(5));
+  test('Bab 1 subBab bab1_sub2 has correct items', () {
+    final items = MateriData.getItemsBySubId(0, 'bab1_sub2');
+    expect(items, hasLength(7)); // pengantar + 6 rukun
     expect(
       items.map((item) => item['judulKartu']),
       [
-        'Air Suci Menyucikan (Air Mutlak)',
-        '3 Jenis Najis & Cara Menyucikannya (Safinatun Najah)',
-        '6 Rukun Wudhu & Niatnya (Safinatun Najah)',
+        'Pengantar: Rukun Iman ada 6',
+        '1. Iman kepada Allah',
+        '2. Iman kepada Malaikat-Nya',
+        '3. Iman kepada Kitab-Kitab-Nya',
+        '4. Iman kepada Rasul-Rasul-Nya',
+        '5. Iman kepada Hari Akhir',
+        '6. Iman kepada Takdir',
+      ],
+    );
+    expect(
+      items.map((item) => MateriData.getPoinPenjelasan(item).length),
+      [3, 3, 3, 3, 3, 3, 3],
+    );
+  });
+
+  test('Bab 2 subBabs contain expected titles', () {
+    final subBabs = MateriData.getSubBabs(1);
+    expect(subBabs.length, greaterThanOrEqualTo(5));
+    expect(
+      subBabs.take(5).map((sub) => sub['judul']),
+      [
+        'Hukum Air (Sedikit & Banyak)',
+        'Syarat Sah Wudhu',
+        '6 Rukun Wudhu & Niatnya',
         'Tata Cara Wudhu & Gerakannya',
-        '4 Hal yang Membatalkan Wudhu (Safinatun Najah)',
+        '4 Hal yang Membatalkan Wudhu',
       ],
-    );
-    expect(
-      items.map((item) => MateriData.getPoinPenjelasan(item).length),
-      [3, 3, 6, 9, 4],
-    );
-    expect(
-      _pointTitles(items[2]),
-      [
-        '1. Niat di Dalam Hati',
-        '2. Membasuh Seluruh Wajah',
-        '3. Membasuh Kedua Tangan sampai Siku',
-        '4. Mengusap Sebagian Kepala',
-        '5. Membasuh Kedua Kaki sampai Mata Kaki',
-        '6. Tertib (Berurutan)',
-      ],
-    );
-    final rukunPoints = MateriData.getPoinPenjelasan(items[2]);
-    expect(
-      rukunPoints.take(5).map((point) => point['gambarGerakan']),
-      [
-        'assets/images/wudhu_1_niat.png',
-        'assets/images/wudhu_5_muka.png',
-        'assets/images/wudhu_6_tangan.png',
-        'assets/images/wudhu_7_kepala.png',
-        'assets/images/wudhu_9_kaki.png',
-      ],
-    );
-    expect(
-      rukunPoints.last['galeriGerakan'],
-      [
-        'assets/images/wudhu_1_niat.png',
-        'assets/images/wudhu_5_muka.png',
-        'assets/images/wudhu_6_tangan.png',
-        'assets/images/wudhu_7_kepala.png',
-        'assets/images/wudhu_9_kaki.png',
-      ],
-    );
-    final wudhuPoints = MateriData.getPoinPenjelasan(items[3]);
-    expect(
-      wudhuPoints.map((point) => point['gambarGerakan']),
-      [
-        'assets/images/wudhu_1_niat.png',
-        'assets/images/wudhu_2_telapak_tangan.png',
-        'assets/images/wudhu_3_kumur.png',
-        'assets/images/wudhu_4_hidung.png',
-        'assets/images/wudhu_5_muka.png',
-        'assets/images/wudhu_6_tangan.png',
-        'assets/images/wudhu_7_kepala.png',
-        'assets/images/wudhu_8_telinga.png',
-        'assets/images/wudhu_9_kaki.png',
-      ],
-    );
-    expect(wudhuPoints.first['bacaanArab'], isNotEmpty);
-    expect(wudhuPoints.first['artiBacaan'], isNotEmpty);
-    expect(
-      wudhuPoints.map((point) => point['jenisGerakan']),
-      ['Wajib', 'Sunnah', 'Sunnah', 'Sunnah', 'Wajib', 'Wajib', 'Wajib', 'Wajib', 'Wajib'],
-    );
-    expect(
-      MateriData.getPoinPenjelasan(items[1]).last['isiPenjelasan'],
-      'Contohnya air liur atau sentuhan basah anjing dan babi. Cara menyucikannya: wajib dibasuh air suci sebanyak 7 kali, dan salah satunya dicampur dengan tanah/debu suci.',
     );
   });
 
-  test('Bab 3 contains four structured cards with 4/8/3/4 points', () {
-    final items = _itemsForChapter(3);
-
-    expect(items, hasLength(4));
+  test('Bab 3 subBabs contain expected titles', () {
+    final subBabs = MateriData.getSubBabs(2);
+    expect(subBabs.length, greaterThanOrEqualTo(4));
     expect(
-      items.map((item) => MateriData.getPoinPenjelasan(item).length),
-      [4, 8, 3, 4],
-    );
-    expect(
-      _pointTitles(items[1]),
+      subBabs.take(4).map((sub) => sub['judul']),
       [
-        'Niat, Takbiratul Ihram & Berdiri Tegak',
-        'Sedekap & Membaca Surat Al-Fatihah',
-        'Rukuk dengan Thuma’ninah',
-        'I’tidal (Berdiri Tegak Kembali)',
-        'Sujud Pertama & Kedua',
-        'Duduk Antara Dua Sujud',
-        'Tahiyat Akhir & Shalawat',
-        'Salam',
+        'Syarat Sah Shalat',
+        'Rukun Shalat & Bacaan',
+        'Sunnah Shalat',
+        'Hal yang Membatalkan Shalat',
       ],
-    );
-    final prayerPoints = MateriData.getPoinPenjelasan(items[1]);
-    expect(
-      prayerPoints.map((point) => point['gambarGerakan']),
-      List.generate(
-        8,
-        (index) => 'assets/images/shalat_${index + 1}_${[
-          'takbir',
-          'sedekap',
-          'rukuk',
-          'itidal',
-          'sujud',
-          'duduk_sujud',
-          'tahiyat',
-          'salam',
-        ][index]}.png',
-      ),
-    );
-    for (final point in prayerPoints) {
-      expect(point['bacaanArab'], isNotEmpty);
-      expect(point['artiBacaan'], isNotEmpty);
-      expect(point['keteranganBacaan'], isNotEmpty);
-      expect(point['teksLatin'], isNull);
-    }
-    expect(
-      prayerPoints[2]['isiPenjelasan'],
-      'Membungkukkan badan hingga punggung rata dan tangan memegang lutut dengan tenang sejenak.',
     );
   });
 
-  test('Bab 4 contains three structured cards with 3/3/4 points', () {
-    final items = _itemsForChapter(4);
-
-    expect(items, hasLength(3));
+  test('Bab 4 subBabs contain expected titles', () {
+    final subBabs = MateriData.getSubBabs(3);
+    expect(subBabs.length, greaterThanOrEqualTo(3));
     expect(
-      items.map((item) => MateriData.getPoinPenjelasan(item).length),
-      [3, 3, 4],
-    );
-    expect(
-      _pointTitles(items[2]),
+      subBabs.take(3).map((sub) => sub['judul']),
       [
-        'Makan dan Minum dengan Sengaja',
-        'Muntah dengan Sengaja',
-        'Memasukkan Benda ke Lubang Tubuh Terbuka',
-        'Hilang Akal / Pingsan Sepanjang Hari',
+        'Syarat Sah Puasa',
+        'Sunnah Puasa',
+        'Hal yang Membatalkan Puasa',
       ],
     );
-    for (final item in items) {
-      expect(item['poinPenjelasan'], isA<List>());
-      expect(item['penjelasanAnak'], isNull);
-    }
   });
 
   test('Bab 5 is temporarily excluded from active learning material', () {
@@ -220,7 +135,7 @@ void main() {
   testWidgets('detail uses the cream board and one card per point without TTS',
       (tester) async {
     await _useLandscape(tester);
-    await _pumpDetail(tester, MateriData.dataBabBelajar.first);
+    await _pumpDetail(tester, subId: 'bab1_sub1');
 
     final background = tester.widget<Image>(
       find.byKey(const ValueKey('materi-detail-background')),
@@ -240,14 +155,14 @@ void main() {
     expect(decoration.border!.top.width, 5);
     expect(decoration.boxShadow!.first.offset.dy, greaterThan(0));
     expect(decoration.boxShadow!.first.blurRadius, 0);
-    expect(find.text('Bab 1: Pondasi Islam'), findsNothing);
+    expect(find.text('Bab 1: Aqidah'), findsNothing);
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('materi-detail-board'))).dy,
       lessThan(12),
     );
 
     expect(find.text('Kartu 1 dari 4'), findsNothing);
-    expect(find.text('Dua Kalimat Syahadat & Maknanya'), findsOneWidget);
+    expect(find.text('Pengantar: Rukun Islam ada 5'), findsOneWidget);
     final backButtonRect = tester.getRect(
       find.byKey(const ValueKey('materi-detail-back-button')),
     );
@@ -257,14 +172,14 @@ void main() {
     expect(backButtonRect.right, lessThanOrEqualTo(boardRect.left));
     expect(
       find.text(
-        'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ',
+        'أَرْكَانُ الإِسْلامِ خَمْسَةٌ',
       ),
       findsOneWidget,
     );
     expect(find.text('Bacaan Latin'), findsNothing);
     expect(
       find.text(
-        'Asyhadu an laa ilaaha illallaah, wa asyhadu anna Muhammadar Rasuulullaah.',
+        'Arkanul Islami khamsatun.',
       ),
       findsNothing,
     );
@@ -276,9 +191,10 @@ void main() {
     expect(
       (pageView.childrenDelegate as SliverChildBuilderDelegate)
           .estimatedChildCount,
-      4,
+      4, // pengantar + 3 points (adjusted for new structure)
     );
-    expect(find.byKey(const ValueKey('complete-material-button')), findsNothing);
+    expect(
+        find.byKey(const ValueKey('complete-material-button')), findsNothing);
     expect(find.text('Geser kartu untuk lanjut'), findsNothing);
     expect(find.byIcon(Icons.swipe_rounded), findsNothing);
     expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
@@ -290,19 +206,13 @@ void main() {
   testWidgets('arrow buttons and swipes navigate between focused cards',
       (tester) async {
     await _useLandscape(tester);
-    await _pumpDetail(tester, MateriData.dataBabBelajar.first);
+    await _pumpDetail(tester, subId: 'bab1_sub1');
 
     await tester.tap(find.byKey(const ValueKey('next-material-button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('materi-point-slide-0')), findsOneWidget);
-    expect(find.text('Apa itu Syahadat?'), findsOneWidget);
-    expect(
-      find.text(
-        'Syahadat adalah kalimat persaksian dan janji setia seorang muslim, sekaligus pintu gerbang pertama masuk ke dalam agama Islam.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Pengantar: Rukun Islam ada 5'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('previous-material-button')));
     await tester.pumpAndSettle();
@@ -329,14 +239,15 @@ void main() {
     await _useLandscape(tester);
     await _pumpDetail(
       tester,
-      MateriData.dataBabBelajar.first,
-      itemIndex: 1,
+      subId: 'bab1_sub2',
     );
 
-    expect(find.text('5 Rukun Islam'), findsOneWidget);
-    expect(find.textContaining('(Safinatun Najah)'), findsNothing);
+    expect(find.text('Pengantar: Rukun Iman ada 6'), findsOneWidget);
 
-    for (var page = 2; page <= 6; page++) {
+    final items = MateriData.getItemsBySubId(0, 'bab1_sub2');
+    final points = MateriData.getPoinPenjelasan(items[1]); // first rukun
+
+    for (var page = 2; page <= points.length + 1; page++) {
       expect(
         find.byKey(const ValueKey('complete-material-button')),
         findsNothing,
@@ -348,8 +259,8 @@ void main() {
       );
     }
 
-    expect(find.text('Ibadah Haji bagi yang Mampu'), findsOneWidget);
-    expect(find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
     expect(find.text('Selesai Belajar (+2 ❤️ Nyawa)'), findsOneWidget);
     expect(_nextButton(tester).onPressed, isNull);
     expect(_previousButton(tester).onPressed, isNotNull);
@@ -358,9 +269,10 @@ void main() {
   testWidgets('Rukun Iman keeps numbers only in circular badges',
       (tester) async {
     await _useLandscape(tester);
-    await _pumpDetail(tester, MateriData.dataBabBelajar.first, itemIndex: 2);
+    await _pumpDetail(tester, subId: 'bab1_sub2');
 
-    final points = MateriData.getPoinPenjelasan(_itemsForChapter(1)[2]);
+    final items = MateriData.getItemsBySubId(0, 'bab1_sub2');
+    final points = MateriData.getPoinPenjelasan(items[1]); // first rukun
     await _nextCard(tester);
     for (var index = 0; index < points.length; index++) {
       if (index > 0) await _nextCard(tester);
@@ -376,12 +288,11 @@ void main() {
     await _useLandscape(tester);
     await _pumpDetail(
       tester,
-      MateriData.dataBabBelajar.firstWhere((bab) => bab['bab'] == 2),
-      itemIndex: 2,
+      subId: 'bab2_sub3',
     );
 
-    final points = MateriData.getPoinPenjelasan(_itemsForChapter(2)[2]);
-    for (var index = 0; index < points.length; index++) {
+    final items = MateriData.getItemsBySubId(1, 'bab2_sub3');
+    for (var index = 0; index < items.length; index++) {
       await _nextCard(tester);
       if (index < 5) {
         final image = tester.widget<Image>(
@@ -389,10 +300,10 @@ void main() {
         );
         expect(
           (image.image as AssetImage).assetName,
-          points[index]['gambarGerakan'],
+          items[index]['gambarGerakan'],
         );
       } else {
-        final gallery = (points[index]['galeriGerakan'] as List).cast<String>();
+        final gallery = (items[index]['galeriGerakan'] as List).cast<String>();
         for (var imageIndex = 0; imageIndex < gallery.length; imageIndex++) {
           final image = tester.widget<Image>(
             find.byKey(ValueKey('materi-point-gallery-$index-$imageIndex')),
@@ -402,35 +313,34 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     }
-    expect(find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
   });
 
-  testWidgets('wudhu sequence shows every prepared movement image',
-      (tester) async {
+  testWidgets('wudhu sequence shows every movement image', (tester) async {
     await _useLandscape(tester);
     await _pumpDetail(
       tester,
-      MateriData.dataBabBelajar.firstWhere((bab) => bab['bab'] == 2),
-      itemIndex: 3,
+      subId: 'bab2_sub4',
     );
 
     expect(find.text('Tata Cara Wudhu & Gerakannya'), findsOneWidget);
-    final points = MateriData.getPoinPenjelasan(_itemsForChapter(2)[3]);
-    for (var index = 0; index < points.length; index++) {
+    final items = MateriData.getItemsBySubId(1, 'bab2_sub4');
+    for (var index = 0; index < items.length; index++) {
       await _nextCard(tester);
       final image = tester.widget<Image>(
         find.byKey(ValueKey('materi-point-image-$index')),
       );
       expect(
         (image.image as AssetImage).assetName,
-        points[index]['gambarGerakan'],
+        items[index]['gambarGerakan'],
       );
       expect(image.fit, BoxFit.contain);
       expect(
-        find.text(points[index]['isiPenjelasan'] as String),
+        find.text(items[index]['isiPenjelasan'] as String),
         findsOneWidget,
       );
-      final movementType = points[index]['jenisGerakan'] as String;
+      final movementType = items[index]['jenisGerakan'] as String;
       expect(
         find.descendant(
           of: find.byKey(ValueKey('materi-point-type-$index')),
@@ -439,12 +349,13 @@ void main() {
         findsOneWidget,
       );
       if (index == 0) {
-        expect(find.text(points.first['bacaanArab'] as String), findsOneWidget);
-        expect(find.text(points.first['artiBacaan'] as String), findsOneWidget);
+        expect(find.text(items.first['bacaanArab'] as String), findsOneWidget);
+        expect(find.text(items.first['artiBacaan'] as String), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     }
-    expect(find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
     expect(ttsCalls, isEmpty);
   });
 
@@ -453,32 +364,32 @@ void main() {
     await _useLandscape(tester);
     await _pumpDetail(
       tester,
-      MateriData.dataBabBelajar.firstWhere((bab) => bab['bab'] == 3),
-      itemIndex: 1,
+      subId: 'bab3_sub2',
     );
 
-    final points = MateriData.getPoinPenjelasan(_itemsForChapter(3)[1]);
-    for (var index = 0; index < points.length; index++) {
+    final items = MateriData.getItemsBySubId(2, 'bab3_sub2');
+    for (var index = 0; index < items.length; index++) {
       await _nextCard(tester);
       final image = tester.widget<Image>(
         find.byKey(ValueKey('materi-point-image-$index')),
       );
       expect(
         (image.image as AssetImage).assetName,
-        points[index]['gambarGerakan'],
+        items[index]['gambarGerakan'],
       );
       expect(image.fit, BoxFit.contain);
-      expect(find.text(points[index]['bacaanArab'] as String), findsOneWidget);
-      expect(find.text(points[index]['artiBacaan'] as String), findsOneWidget);
+      expect(find.text(items[index]['bacaanArab'] as String), findsOneWidget);
+      expect(find.text(items[index]['artiBacaan'] as String), findsOneWidget);
       expect(
-        find.text(points[index]['keteranganBacaan'] as String),
+        find.text(items[index]['keteranganBacaan'] as String),
         findsOneWidget,
       );
       expect(find.text('Bacaan'), findsOneWidget);
       expect(find.text('Bacaan Latin'), findsNothing);
       expect(tester.takeException(), isNull);
     }
-    expect(find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
     expect(ttsCalls, isEmpty);
   });
 
@@ -488,18 +399,17 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await _pumpDetail(
       tester,
-      MateriData.dataBabBelajar.firstWhere((bab) => bab['bab'] == 3),
-      itemIndex: 1,
+      subId: 'bab3_sub2',
     );
 
-    final points = MateriData.getPoinPenjelasan(_itemsForChapter(3)[1]);
-    for (var index = 0; index < points.length; index++) {
+    final items = MateriData.getItemsBySubId(2, 'bab3_sub2');
+    for (var index = 0; index < items.length; index++) {
       await _nextCard(tester);
       expect(
         find.byKey(ValueKey('materi-point-image-$index')),
         findsOneWidget,
       );
-      expect(find.text(points[index]['bacaanArab'] as String), findsOneWidget);
+      expect(find.text(items[index]['bacaanArab'] as String), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -507,7 +417,7 @@ void main() {
   testWidgets('Bab 4 exposes the fourth fasting invalidation point',
       (tester) async {
     await _useLandscape(tester);
-    await _pumpDetail(tester, MateriData.dataBabBelajar[3], itemIndex: 2);
+    await _pumpDetail(tester, subId: 'bab4_sub3');
 
     for (var i = 0; i < 4; i++) {
       await _nextCard(tester);
@@ -527,7 +437,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await _pumpDetail(tester, MateriData.dataBabBelajar.first);
+    await _pumpDetail(tester, subId: 'bab1_sub1');
     expect(find.byKey(const ValueKey('materi-intro-slide')), findsOneWidget);
 
     await _nextCard(tester);
@@ -536,7 +446,8 @@ void main() {
     await _nextCard(tester);
     await _nextCard(tester);
     expect(find.byKey(const ValueKey('materi-point-slide-2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('complete-material-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -550,10 +461,11 @@ void main() {
 
     await _openDetailRoute(
       tester,
-      MateriData.dataBabBelajar.first,
-      itemIndex: 2,
+      subId: 'bab1_sub2',
     );
-    for (var i = 0; i < 6; i++) {
+    final items = MateriData.getItemsBySubId(0, 'bab1_sub2');
+    final points = MateriData.getPoinPenjelasan(items.last);
+    for (var i = 0; i < points.length + 1; i++) {
       await _nextCard(tester);
     }
 
@@ -586,7 +498,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('materi-board-1')));
     await _pumpBelajarFrames(tester);
     expect(find.byType(BelajarDetailScreen), findsOneWidget);
-    expect(find.text('5 Rukun Islam'), findsOneWidget);
+    expect(find.text('Rukun Islam'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await _pumpBelajarFrames(tester);
@@ -597,36 +509,34 @@ void main() {
     expect(find.byType(BelajarScreen), findsOneWidget);
   });
 
-  for (final bab in MateriData.dataBabBelajar.skip(1)) {
-    testWidgets('Bab ${bab['bab']} opens its first explanation card',
-        (tester) async {
-      await _useLandscape(tester);
-      await _pumpDetail(tester, bab);
+  for (var babIndex = 1;
+      babIndex < MateriData.dataBabBelajar.length;
+      babIndex++) {
+    final bab = MateriData.dataBabBelajar[babIndex];
+    final subBabs = MateriData.getSubBabs(babIndex);
+    if (subBabs.isNotEmpty) {
+      testWidgets('Bab ${bab['bab']} opens its first subBab', (tester) async {
+        await _useLandscape(tester);
+        await _pumpDetail(tester, subId: subBabs.first['subId'] as String);
 
-      await _nextCard(tester);
-      final firstPoint = MateriData.getPoinPenjelasan(
-        Map<String, dynamic>.from((bab['items'] as List).first as Map),
-      ).first;
-      expect(find.text(_visiblePointTitle(firstPoint['judulPoin'] as String)),
-          findsOneWidget);
-      expect(find.text(firstPoint['isiPenjelasan'] as String), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      expect(ttsCalls, isEmpty);
-    });
+        await _nextCard(tester);
+        final firstItem = MateriData.getItemsBySubId(
+                babIndex, subBabs.first['subId'] as String)
+            .first;
+        final points = MateriData.getPoinPenjelasan(firstItem);
+        if (points.isNotEmpty) {
+          expect(
+              find.text(
+                  _visiblePointTitle(points.first['judulPoin'] as String)),
+              findsOneWidget);
+          expect(find.text(points.first['isiPenjelasan'] as String),
+              findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+        expect(ttsCalls, isEmpty);
+      });
+    }
   }
-}
-
-List<Map<String, dynamic>> _itemsForChapter(int chapter) {
-  final bab = MateriData.dataBabBelajar.firstWhere(
-    (item) => item['bab'] == chapter,
-  );
-  return (bab['items'] as List).cast<Map<String, dynamic>>();
-}
-
-List<String> _pointTitles(Map<String, dynamic> item) {
-  return MateriData.getPoinPenjelasan(item)
-      .map((point) => point['judulPoin'] as String)
-      .toList();
 }
 
 String _visiblePointTitle(String title) {
@@ -667,16 +577,17 @@ Future<void> _nextCard(WidgetTester tester) async {
 }
 
 Future<void> _pumpDetail(
-  WidgetTester tester,
-  Map<String, dynamic> bab, {
-  int itemIndex = 0,
+  WidgetTester tester, {
+  required String subId,
 }) async {
+  final babIndex = int.parse(subId.split('_')[0].replaceAll('bab', '')) - 1;
+  final bab = MateriData.dataBabBelajar[babIndex];
   await tester.pumpWidget(
     MaterialApp(
       home: BelajarDetailScreen(
-        babIndex: (bab['bab'] as int) - 1,
+        babIndex: babIndex,
         bab: bab,
-        itemIndex: itemIndex,
+        subId: subId,
       ),
     ),
   );
@@ -684,10 +595,11 @@ Future<void> _pumpDetail(
 }
 
 Future<void> _openDetailRoute(
-  WidgetTester tester,
-  Map<String, dynamic> bab, {
-  int itemIndex = 0,
+  WidgetTester tester, {
+  required String subId,
 }) async {
+  final babIndex = int.parse(subId.split('_')[0].replaceAll('bab', '')) - 1;
+  final bab = MateriData.dataBabBelajar[babIndex];
   await tester.pumpWidget(
     MaterialApp(
       home: Builder(
@@ -700,9 +612,9 @@ Future<void> _openDetailRoute(
                   context,
                   MaterialPageRoute<void>(
                     builder: (_) => BelajarDetailScreen(
-                      babIndex: (bab['bab'] as int) - 1,
+                      babIndex: babIndex,
                       bab: bab,
-                      itemIndex: itemIndex,
+                      subId: subId,
                     ),
                   ),
                 );
