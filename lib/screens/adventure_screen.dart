@@ -107,6 +107,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
   bool _timerExpired = false;
   bool _timeoutDialogOpen = false;
   bool _pauseDialogOpen = false;
+  bool _isPaused = false;
   bool _gatePuzzleDialogOpen = false;
   bool _showStartOverlay = true;
   late int _remainingSeconds;
@@ -125,7 +126,10 @@ class _AdventureScreenState extends State<AdventureScreen> {
     _remainingSeconds = math.max(1, widget.timeLimit.inSeconds);
     _countdownTimer = Timer.periodic(
       const Duration(seconds: 1),
-      (_) => _handleCountdownTick(),
+      (_) {
+        if (_isPaused || !mounted) return;
+        _handleCountdownTick();
+      },
     );
     _walletReady = _loadWallet();
   }
@@ -234,7 +238,8 @@ void _handleCoinCollected() {
   }
 
   void _handleCountdownTick() {
-    if (!mounted ||
+    if (_isPaused ||
+        !mounted ||
         _timerExpired ||
         _returningToMap ||
         _game!.fsm.gateState == GateState.unlocked) {
@@ -307,8 +312,12 @@ void _handleCoinCollected() {
                 actions: [
                   TextButton(
                     onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _returnToMap();
+                      Navigator.of(dialogContext).pop();
+                      if (mounted && Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else if (mounted) {
+                        _returnToMap();
+                      }
                     },
                     child: const Text('Kembali ke Peta'),
                   ),
@@ -341,9 +350,14 @@ void _handleCoinCollected() {
   }
 
   void _returnToMapFromStart() {
-    if (!mounted) return;
+    if (!mounted || _returningToMap) return;
+    _returningToMap = true;
     _countdownTimer.cancel();
-    Navigator.pop(context);
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      _returnToMap();
+    }
   }
 
   void _restartIsland() {
@@ -433,6 +447,7 @@ void _handleCoinCollected() {
     if (gateState != GateState.hasKey && gateState != GateState.gatePuzzle) return;
 
     _gatePuzzleDialogOpen = true;
+    _isPaused = true;
     try {
       final rukunList = BankSoal.urutanRukun(widget.pulauId);
       // Fallback: provide default 5 Rukun Islam if list is empty
@@ -471,6 +486,7 @@ void _handleCoinCollected() {
       );
     } finally {
       _gatePuzzleDialogOpen = false;
+      _isPaused = false;
     }
   }
 
@@ -884,6 +900,7 @@ void _handleCoinCollected() {
   }) async {
     if (_showingQuiz || _returningToMap || _timerExpired) return;
     _showingQuiz = true;
+    _isPaused = true;
     try {
       final nyawa = await _storage.getNyawa();
       if (!mounted) return;
@@ -983,6 +1000,7 @@ void _handleCoinCollected() {
       await _showKeyObtainedDialog(result);
     } finally {
       _showingQuiz = false;
+      _isPaused = false;
     }
   }
 
@@ -1077,32 +1095,46 @@ void _handleCoinCollected() {
   void _showPauseDialog() {
     if (_pauseDialogOpen) return;
     _pauseDialogOpen = true;
+    _isPaused = true;
     _game!.pauseEngine();
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AdventurePauseOverlay(
-        key: const ValueKey('adventure-pause-dialog'),
-        onResume: () {
-          Navigator.pop(dialogContext);
-          _pauseDialogOpen = false;
-          _game!.resumeEngine();
-        },
-        onRestart: () {
-          Navigator.pop(dialogContext);
-          _pauseDialogOpen = false;
-          _game!.resumeEngine();
-          _restartIsland();
-        },
-        onExit: () {
-          Navigator.pop(dialogContext);
-          _pauseDialogOpen = false;
-          _game!.resumeEngine();
-          _returnToMap();
-        },
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AdventurePauseOverlay(
+          key: const ValueKey('adventure-pause-dialog'),
+          onResume: () {
+            Navigator.of(dialogContext).pop();
+            _pauseDialogOpen = false;
+            _isPaused = false;
+            _game!.resumeEngine();
+          },
+          onRestart: () {
+            Navigator.of(dialogContext).pop();
+            _pauseDialogOpen = false;
+            _isPaused = false;
+            _game!.resumeEngine();
+            _restartIsland();
+          },
+          onExit: () {
+            Navigator.of(dialogContext).pop();
+            _pauseDialogOpen = false;
+            _isPaused = false;
+            _game!.resumeEngine();
+            if (mounted && Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else if (mounted) {
+              _returnToMap();
+            }
+          },
+        ),
       ),
     ).whenComplete(() {
-      if (mounted) _pauseDialogOpen = false;
+      if (mounted) {
+        _pauseDialogOpen = false;
+        _isPaused = false;
+      }
     });
   }
 
@@ -1302,18 +1334,18 @@ _HudButton(
                           _showPauseDialog();
                         },
                 ),
-                // Center: Key indicator
-                _KeyIndicator(
-                  key: const ValueKey('adventure-key-indicator'),
-                  gateState: _game!.fsm.gateState,
-                  hasKey: _game!.fsm.hasKey,
-                  onTalkToUstadz: _handleGuardianTouched,
-                  onOpenGatePuzzle: _showGatePuzzleDialog,
-                ),
-                // Right: Coins, Lives, Pause button
+                // Right: Key indicator, Coins, Lives
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _KeyIndicator(
+                      key: const ValueKey('adventure-key-indicator'),
+                      gateState: _game!.fsm.gateState,
+                      hasKey: _game!.fsm.hasKey,
+                      onTalkToUstadz: _handleGuardianTouched,
+                      onOpenGatePuzzle: _showGatePuzzleDialog,
+                    ),
+                    const SizedBox(width: 8),
                     _HudStatCapsule(
                       key: const ValueKey('adventure-coins'),
                       emoji: '🪙',
@@ -1333,6 +1365,20 @@ _HudButton(
                    ],
                  ),
               ],
+            ),
+          ),
+          Positioned(
+            top: padding.top + 12,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: _AdventureTimerCapsule(
+                  key: const ValueKey('adventure-timer'),
+                  remainingSeconds: _remainingSeconds,
+                  isUrgent: _remainingSeconds < 30,
+                ),
+              ),
             ),
           ),
           Positioned(
@@ -1412,6 +1458,7 @@ class _AdventureTimerCapsule extends StatefulWidget {
   final bool isUrgent;
 
 const _AdventureTimerCapsule({
+    super.key,
     required this.remainingSeconds,
     required this.isUrgent,
   });
