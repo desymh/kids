@@ -75,6 +75,146 @@ class _PetaScreenState extends State<PetaScreen> {
     if (mounted) await _loadStatus();
   }
 
+  void _showIslandLockedDialog(_Island island) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black54,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Main dialog card
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 32),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.teal.withValues(alpha: 0.25),
+                    blurRadius: 24,
+                    spreadRadius: 4,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Lock icon with animated bounce
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.5, end: 1.0),
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.elasticOut,
+                    builder: (context, scale, child) => Transform.scale(
+                      scale: scale,
+                      child: child,
+                    ),
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Colors.teal[100]!, Colors.teal[50]!],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.teal.withValues(alpha: 0.2),
+                            blurRadius: 16,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.lock_outline_rounded,
+                        color: Colors.teal[700],
+                        size: 44,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  // Title
+                  Text(
+                    'Pulau Masih Terkunci! 🏝️',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.teal[900],
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  // Message
+                  Text(
+                    'Pulau ${ProgressionFSM.displayIslandNumber(island.no)}: ${island.nama} belum bisa diakses.\nSelesaikan pulau sebelumnya untuk membukanya!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[700],
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  // OK button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.teal[600],
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 4,
+                        shadowColor: Colors.teal.withValues(alpha: 0.3),
+                      ),
+                      child: const Text(
+                        'Mengerti, Akan Selesaikan Dulu!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Decorative stars at top corners
+            Positioned(
+              top: -12,
+              left: 48,
+              child: Icon(
+                Icons.star_rounded,
+                color: Colors.amber[300],
+                size: 28,
+              ),
+            ),
+            Positioned(
+              top: -12,
+              right: 48,
+              child: Icon(
+                Icons.star_rounded,
+                color: Colors.amber[300],
+                size: 28,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _centerActiveIsland() {
     if (!mounted || !_scroll.hasClients || _activeCenterX == null) return;
     final maxOffset = _scroll.position.maxScrollExtent;
@@ -314,12 +454,7 @@ class _PetaScreenState extends State<PetaScreen> {
         behavior: HitTestBehavior.opaque,
         onTap: unlocked
             ? () => _openIsland(island)
-            : () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Pulau ini masih terkunci!'),
-                    backgroundColor: Colors.red,
-                  ),
-                ),
+            : () => _showIslandLockedDialog(island),
         child: Semantics(
           button: true,
           label:

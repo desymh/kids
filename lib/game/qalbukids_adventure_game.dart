@@ -26,9 +26,10 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double gateX = worldWidth - 260;
   static const double gateGroundOffset = 4;
   static const double actorGroundOffset = 0;
-  static const double guardianCollisionDistance = 45;
+  static const double guardianCollisionDistance = 60;
   // Guardian positioned to the left of the gate so player touches guardian first
-  static const double guardianGateOffset = 180;
+  // Distance from gate to guardian = 280px minimum to avoid hitbox overlap
+  static const double guardianGateOffset = 280;
   static const double roadHeightRatio = groundHeightRatio;
   static const double roadTileOverlap = 16;
   static const double parallaxSpeed = 24;
@@ -115,6 +116,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   final void Function()? onObstacleHit;
   final void Function()? onGuardianReminder; // Called when touching guardian with hasKey
   final void Function()? onGateLocked; // Called when touching gate without key
+  final void Function()? onGuardianTouched; // Called when touching guardian in locked state (triggers quiz)
   final bool obstaclesEnabled;
   final List<List<Map<String, dynamic>>> treasureQuestionGroups;
   final AdventureFSM fsm = AdventureFSM();
@@ -184,6 +186,7 @@ class QalbuKidsAdventureGame extends FlameGame {
     this.onObstacleHit,
     this.onGuardianReminder,
     this.onGateLocked,
+    this.onGuardianTouched,
     this.obstaclesEnabled = true,
     this.treasureQuestionGroups = const [],
   }) : super(camera: CameraComponent());
@@ -645,7 +648,7 @@ class QalbuKidsAdventureGame extends FlameGame {
       stopMoving();
       if (fsm.beginUstadzQuiz()) {
         _player.setMovementState(PlayerState.interact);
-        onGateTriggered();
+        onGuardianTouched?.call(); // Use dedicated callback for guardian quiz
       }
     } else if (fsm.gateState == GateState.hasKey &&
         touchesGuardian &&
@@ -1089,8 +1092,13 @@ class QalbuKidsAdventureGame extends FlameGame {
   }
 
   bool _touchesGuardian() {
-    return _player.position.x >=
+    // Check X collision: player approaching from left
+    final xCollision = _player.position.x >=
         _guardian.position.x - guardianCollisionDistance;
+    // Check Y alignment: player should be on ground (within reasonable tolerance)
+    final groundLevel = surfaceY + _playerFeetOffsetBottom;
+    final yAligned = (_player.position.y - groundLevel).abs() < 20;
+    return xCollision && yAligned && isOnGround;
   }
 
   bool _touchesGate() {

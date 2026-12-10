@@ -139,7 +139,13 @@ class _AdventureScreenState extends State<AdventureScreen> {
     final ustadz = List<Map<String, dynamic>>.from(
         session['soalUjianUstadz'] as List);
     _chestQuestionGroups = partitionTreasureChestQuestions(journey);
-    _gateQuestions = ustadz;
+    // Ensure _gateQuestions always has 9 questions for Ustadz quiz
+    if (ustadz.length >= 9) {
+      _gateQuestions = ustadz;
+    } else {
+      // Fallback: get 9 questions directly from BankSoal for this pulau
+      _gateQuestions = BankSoal.getSoalPetualangan(widget.pulauId).take(9).toList();
+    }
     _avatar = await _storage.getAvatar();
     if (!mounted) return;
     setState(() {
@@ -149,6 +155,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
         onGateTriggered: _handleGateTriggered,
         onGuardianReminder: _showGuardianReminder,
         onGateLocked: _showGateLockedMessage,
+        onGuardianTouched: _handleGuardianTouched,
         onTreasureChestTriggered: _handleTreasureChestTriggered,
         onObstacleHit: _handleObstacleHit,
         onCoinCollected: _handleCoinCollected,
@@ -329,6 +336,21 @@ class _AdventureScreenState extends State<AdventureScreen> {
     });
   }
 
+  void _handleGuardianTouched() {
+    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
+    final gateState = _game!.fsm.gateState;
+    // Allow quiz to start when state is locked OR already ustadzQuiz (game changes state before callback)
+    if (gateState == GateState.locked || gateState == GateState.ustadzQuiz) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_showQuiz(
+          mode: AdventureQuizMode.finalGate,
+          questions: _gateQuestions,
+        ));
+      });
+    }
+  }
+
   void _showGuardianReminder() {
     if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -469,6 +491,11 @@ class _AdventureScreenState extends State<AdventureScreen> {
       return;
     }
 
+    // Ensure we have questions - fallback if empty
+    final effectiveQuestions = questions.isNotEmpty
+        ? questions
+        : BankSoal.getSoalPetualangan(widget.pulauId).take(9).toList();
+
     _game!.pauseEngine();
     _quizDialogVisible = true;
     final result = await showDialog<AdventureQuizResult>(
@@ -479,7 +506,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
         namaPulau: widget.namaPulau,
         initialNyawa: nyawa,
         mode: mode,
-        questions: questions,
+        questions: effectiveQuestions,
         onNyawaChanged: (value) {
           if (mounted) setState(() => _nyawa = value);
         },
@@ -512,6 +539,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
     }
 
     if (result == null) {
+      // User closed dialog without completing - cancel quiz and reset FSM
       _game!.cancelQuiz();
       return;
     }
@@ -823,34 +851,39 @@ class _AdventureScreenState extends State<AdventureScreen> {
           Positioned(
             top: padding.top + 12,
             right: padding.right + 12,
-            child: IgnorePointer(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _HudButton(
-                    icon: Icons.pause_circle_filled_rounded,
-                    onPressed: _returningToMap || _pauseDialogOpen
-                        ? () {}
-                        : () => _showPauseDialog(),
-                  ),
-                  const SizedBox(width: 8),
-                  _HudStatCapsule(
-                    key: const ValueKey('adventure-coins'),
-                    emoji: '🪙',
-                    value: _koin,
-                    label: 'Koin',
-                    accent: Colors.amber[800]!,
-                  ),
-                  const SizedBox(width: 8),
-                  _HudStatCapsule(
-                    key: const ValueKey('adventure-lives'),
-                    emoji: '❤️',
-                    value: _nyawa,
-                    label: 'Nyawa',
-                    accent: Colors.red[700]!,
-                  ),
-                ],
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _HudButton(
+                  icon: Icons.pause_circle_filled_rounded,
+                  onPressed: _returningToMap || _pauseDialogOpen
+                      ? () {}
+                      : () => _showPauseDialog(),
+                ),
+                const SizedBox(width: 8),
+                _KeyIndicator(
+                  key: const ValueKey('adventure-key-indicator'),
+                  gateState: _game!.fsm.gateState,
+                  hasKey: _game!.fsm.hasKey,
+                  onTalkToUstadz: _handleGuardianTouched,
+                ),
+                const SizedBox(width: 8),
+                _HudStatCapsule(
+                  key: const ValueKey('adventure-coins'),
+                  emoji: '🪙',
+                  value: _koin,
+                  label: 'Koin',
+                  accent: Colors.amber[800]!,
+                ),
+                const SizedBox(width: 8),
+                _HudStatCapsule(
+                  key: const ValueKey('adventure-lives'),
+                  emoji: '❤️',
+                  value: _nyawa,
+                  label: 'Nyawa',
+                  accent: Colors.red[700]!,
+                ),
+              ],
             ),
           ),
           Positioned(
@@ -1023,6 +1056,137 @@ class _AdventureTimerCapsuleState extends State<_AdventureTimerCapsule>
         ),
       ),
     );
+  }
+}
+
+class _KeyIndicator extends StatelessWidget {
+  final GateState gateState;
+  final bool hasKey;
+  final VoidCallback? onTalkToUstadz;
+
+  const _KeyIndicator({
+    super.key,
+    required this.gateState,
+    required this.hasKey,
+    this.onTalkToUstadz,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    String text;
+    Color bgColor;
+    Color textColor;
+    IconData icon;
+    bool showTalkButton = false;
+    bool isClickable = false;
+
+    switch (gateState) {
+      case GateState.locked:
+        text = '🔑 Belum Ada Kunci';
+        bgColor = Colors.grey[100]!;
+        textColor = Colors.grey[700]!;
+        icon = Icons.lock_outline;
+        showTalkButton = true; // Show button to manually trigger quiz
+        isClickable = true; // Whole indicator clickable
+        break;
+      case GateState.ustadzQuiz:
+        text = '📝 Ujian Ustadz...';
+        bgColor = Colors.blue[50]!;
+        textColor = Colors.blue[700]!;
+        icon = Icons.quiz_outlined;
+        isClickable = true; // Clickable to re-open quiz if dismissed
+        break;
+      case GateState.hasKey:
+        text = '🔑 Kunci Siap — Sentuh Gerbang!';
+        bgColor = Colors.amber[50]!;
+        textColor = Colors.amber[800]!;
+        icon = Icons.key_rounded;
+        break;
+      case GateState.gatePuzzle:
+        text = '🔐 Susun Urutan Rukun';
+        bgColor = Colors.purple[50]!;
+        textColor = Colors.purple[700]!;
+        icon = Icons.lock_open_rounded;
+        break;
+      case GateState.unlocked:
+        text = '🔓 Gerbang Terbuka';
+        bgColor = Colors.green[50]!;
+        textColor = Colors.green[700]!;
+        icon = Icons.check_circle_rounded;
+        break;
+    }
+
+    Widget indicator = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+      decoration: BoxDecoration(
+        color: bgColor.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: textColor.withValues(alpha: 0.42), width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            offset: Offset(0, 4),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: textColor, size: 20),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+            ),
+          ),
+          if (showTalkButton && onTalkToUstadz != null) ...[
+            const SizedBox(width: 12),
+            InkWell(
+              onTap: onTalkToUstadz,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.teal[100],
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.teal[300]!, width: 1.5),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.record_voice_over_rounded, color: Colors.teal[700], size: 16),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Bicara',
+                      style: TextStyle(
+                        color: Colors.teal[700],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    // Make the whole indicator clickable when in locked or ustadzQuiz state
+    if (isClickable && onTalkToUstadz != null) {
+      return InkWell(
+        onTap: onTalkToUstadz,
+        borderRadius: BorderRadius.circular(999),
+        child: indicator,
+      );
+    }
+
+    return indicator;
   }
 }
 
@@ -1622,8 +1786,10 @@ class _GatePuzzleDialog extends StatefulWidget {
 
 class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
   late List<String> _shuffledSteps;
-  late List<bool> _stepSelected;
-  int _currentStepIndex = 0;
+  // Slots at the top - filled in order as player selects correct steps
+  late List<String?> _orderedSlots;
+  // Track which shuffled steps have been used (moved to slots)
+  late List<bool> _shuffledStepUsed;
   int _attemptsLeft = 3;
   bool _puzzleSolved = false;
   bool _puzzleFailed = false;
@@ -1633,21 +1799,24 @@ class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
   void initState() {
     super.initState();
     _shuffledSteps = List<String>.from(widget.rukunSteps)..shuffle();
-    _stepSelected = List<bool>.filled(widget.rukunSteps.length, false);
+    _orderedSlots = List<String?>.filled(widget.rukunSteps.length, null);
+    _shuffledStepUsed = List<bool>.filled(widget.rukunSteps.length, false);
   }
 
   void _handleStepTap(int index) {
-    if (_puzzleSolved || _puzzleFailed || _stepSelected[index]) return;
+    if (_puzzleSolved || _puzzleFailed || _shuffledStepUsed[index]) return;
     final step = _shuffledSteps[index];
-    final expectedStep = widget.rukunSteps[_currentStepIndex];
+    final expectedStep = widget.rukunSteps[_orderedSlots.indexWhere((s) => s == null)];
 
     if (step == expectedStep) {
       setState(() {
-        _stepSelected[index] = true;
-        _currentStepIndex++;
+        _shuffledStepUsed[index] = true;
+        final slotIndex = _orderedSlots.indexWhere((s) => s == null);
+        _orderedSlots[slotIndex] = step;
         _feedbackMessage = null;
       });
-      if (_currentStepIndex >= widget.rukunSteps.length) {
+      // Check if all slots filled
+      if (!_orderedSlots.contains(null)) {
         setState(() => _puzzleSolved = true);
         Future.delayed(const Duration(milliseconds: 600), () {
           widget.onCompleted(true);
@@ -1656,9 +1825,11 @@ class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
     } else {
       setState(() {
         _attemptsLeft--;
-        _feedbackMessage = 'Belum tertib! Coba urutkan dari awal lagi.';
-        _stepSelected = List<bool>.filled(widget.rukunSteps.length, false);
-        _currentStepIndex = 0;
+        _feedbackMessage = 'Belum tertib! Coba perhatikan urutannya lagi.';
+        // Reset all slots and re-shuffle
+        _orderedSlots = List<String?>.filled(widget.rukunSteps.length, null);
+        _shuffledStepUsed = List<bool>.filled(widget.rukunSteps.length, false);
+        _shuffledSteps.shuffle();
       });
       if (_attemptsLeft <= 0) {
         setState(() => _puzzleFailed = true);
@@ -1709,14 +1880,15 @@ class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Susun langkah-langkah berikut dengan benar!',
+              'Sentuh langkah di bawah lalu susun ke slot di atas dengan benar!',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                color: Colors.teal[800],
+                fontSize: 13,
+                color: Colors.teal[700],
               ),
             ),
             const SizedBox(height: 16),
+            // Attempts indicator
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
@@ -1749,14 +1921,50 @@ class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
               ),
             ],
             const SizedBox(height: 16),
+            // Ordered slots at the top (visual result)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(widget.rukunSteps.length, (slotIndex) {
+                final step = _orderedSlots[slotIndex];
+                final isFilled = step != null;
+                return Container(
+                  width: 120,
+                  height: 56,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: isFilled ? Colors.green[100] : Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isFilled ? Colors.green[600]! : Colors.teal[300]!,
+                      width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      isFilled
+                          ? '${slotIndex + 1}. $step'
+                          : '${slotIndex + 1}.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isFilled ? Colors.green[900] : Colors.grey[500],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 24),
+            // Available shuffled steps at the bottom
             Wrap(
               spacing: 10,
               runSpacing: 10,
               alignment: WrapAlignment.center,
               children: List.generate(_shuffledSteps.length, (index) {
-                final isSelected = _stepSelected[index];
+                final isUsed = _shuffledStepUsed[index];
                 return GestureDetector(
-                  onTap: () => _handleStepTap(index),
+                  onTap: isUsed ? null : () => _handleStepTap(index),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(
@@ -1764,23 +1972,23 @@ class _GatePuzzleDialogState extends State<_GatePuzzleDialog> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? Colors.green[100]
+                      color: isUsed
+                          ? Colors.grey[100]
                           : Colors.white.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected
-                            ? Colors.green[600]!
+                        color: isUsed
+                            ? Colors.grey[300]!
                             : Colors.teal[300]!,
                         width: 2,
                       ),
                     ),
                     child: Text(
-                      '${_currentStepIndex + 1}. ${_shuffledSteps[index]}',
+                      _shuffledSteps[index],
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: isSelected
-                            ? Colors.green[900]
+                        color: isUsed
+                            ? Colors.grey[500]
                             : Colors.teal[900],
                         fontWeight: FontWeight.w800,
                         fontSize: 13,

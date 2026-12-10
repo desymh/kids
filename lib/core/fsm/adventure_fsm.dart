@@ -75,7 +75,8 @@ class AdventureFSM {
     if (passed) {
       _gateState = GateState.unlocked;
     } else {
-      _gateAttemptsLeft--;
+      // Puzzle failed - reset attempts for next try, keep key
+      _gateAttemptsLeft = 3;
       _gateState = GateState.hasKey;
     }
     _playerState = PlayerState.idle;
