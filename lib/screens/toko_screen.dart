@@ -10,9 +10,6 @@ class TokoScreen extends StatefulWidget {
 }
 
 class _TokoScreenState extends State<TokoScreen> {
-  static const _insufficientCoinsMessage =
-      'Koinmu belum cukup! Yuk main petualangan dan kumpulkan koin dulu 🪙';
-
   final StorageService _storage = StorageService();
   int _koin = StorageService.defaultKoin;
   int _nyawa = StorageService.defaultNyawa;
@@ -97,9 +94,7 @@ class _TokoScreenState extends State<TokoScreen> {
     setState(() => _buying = false);
 
     if (!purchased) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(_insufficientCoinsMessage)),
-      );
+      await _showInsufficientCoinsDialog(package);
       return;
     }
 
@@ -130,6 +125,81 @@ class _TokoScreenState extends State<TokoScreen> {
                 ),
               ),
               child: const Text('Mantap!'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showInsufficientCoinsDialog(_LifePackage package) async {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('shop-insufficient-coins-dialog'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text(
+          'Opss! Koin Tidak Cukup',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF8B6914),
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.amber[100],
+                border: Border.all(color: Colors.amber[600]!, width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.amber.withValues(alpha: 0.25),
+                    blurRadius: 12,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.monetization_on_rounded,
+                size: 40,
+                color: Color(0xFF8B6914),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Kumpulkan koin dari petualangan dulu ya! 🪙',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Color(0xFF5D4E37),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: const Text(
+                'Mengerti',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF8B6914),
+                ),
+              ),
             ),
           ),
         ],

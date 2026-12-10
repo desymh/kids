@@ -155,6 +155,8 @@ class QalbuKidsAdventureGame extends FlameGame {
   final List<AdventureBackgroundTile> _backgroundTiles = [];
   final List<CoinComponent> _coins = [];
   final List<TreasureChestComponent> _treasureChests = [];
+  GateTreasureChestComponent? _gateTreasureChest;
+  FloatingKeyIconComponent? _floatingKeyIcon;
 
   // Four patterns: two low road rows and two parabolic jump arcs.
   static const List<({double x, double heightRatio})> _coinLayout = [
@@ -199,6 +201,8 @@ class QalbuKidsAdventureGame extends FlameGame {
   Iterable<AdventureBackgroundTile> get backgroundTiles => _backgroundTiles;
   Iterable<CoinComponent> get coins => _coins;
   Iterable<TreasureChestComponent> get treasureChests => _treasureChests;
+  GateTreasureChestComponent? get gateTreasureChest => _gateTreasureChest;
+  FloatingKeyIconComponent? get floatingKeyIcon => _floatingKeyIcon;
   Iterable<ObstacleComponent> get obstacles => _obstacles;
   TreasureChestComponent? get activeTreasureChest => _activeTreasureChest;
   bool get isShaking => _shakeRemaining > 0;
@@ -436,6 +440,24 @@ class QalbuKidsAdventureGame extends FlameGame {
     world.add(_gate);
     world.add(_guardian);
     world.add(_player);
+
+    // Gate treasure chest (near guardian)
+    _gateTreasureChest = GateTreasureChestComponent(
+      gateState: fsm.gateState,
+      position: Vector2(gateX - guardianGateOffset, surfaceY),
+      size: Vector2.all(1),
+    );
+    world.add(_gateTreasureChest!);
+
+    // Floating key icon (follows player when hasKey)
+    _floatingKeyIcon = FloatingKeyIconComponent(
+      gateState: fsm.gateState,
+      playerPosition: _player.position.clone(),
+      position: Vector2.zero(),
+      size: Vector2(60, 60),
+    );
+    world.add(_floatingKeyIcon!);
+
     _spawnCoins();
 
     camera.viewfinder.anchor = Anchor.topLeft;
@@ -634,6 +656,14 @@ class QalbuKidsAdventureGame extends FlameGame {
 
     _updateJumpPhysics(dt);
     _updateCamera(dt);
+    // Update floating key icon's player position reference
+    if (_floatingKeyIcon != null) {
+      _floatingKeyIcon!.playerPosition.setFrom(_player.position);
+    }
+    // Update gate treasure chest state
+    if (_gateTreasureChest != null) {
+      _gateTreasureChest!.gateState = fsm.gateState;
+    }
     _collectTouchedCoins();
     _triggerTouchedTreasureChest();
     if (_activeTreasureChest != null) return;
@@ -1034,6 +1064,16 @@ class QalbuKidsAdventureGame extends FlameGame {
       gateX - guardianGateOffset,
       surfaceY,
     );
+
+    // Layout gate treasure chest (near guardian)
+    if (_gateTreasureChest != null) {
+      final chestHeight = (screenHeight * 0.18).clamp(70.0, 110.0).toDouble();
+      _gateTreasureChest!.size.setValues(chestHeight * 0.85, chestHeight);
+      _gateTreasureChest!.position.setValues(
+        gateX - guardianGateOffset,
+        surfaceY,
+      );
+    }
 
     _layoutCoins();
     _layoutTreasureChests();
@@ -1832,6 +1872,430 @@ void _drawSparkle(
   canvas.rotate(rotation);
   canvas.drawPath(_starPath(radius, radius * 0.22, 4), paint);
   canvas.restore();
+}
+
+enum GateTreasureChestState { closed, open, glowing }
+
+class GateTreasureChestComponent extends PositionComponent {
+  GateState gateState;
+  GateTreasureChestState _state = GateTreasureChestState.closed;
+  double _clock = 0;
+  double _glowPhase = 0;
+
+  GateTreasureChestComponent({
+    required this.gateState,
+    required super.position,
+    required super.size,
+  }) : super(anchor: Anchor.bottomCenter, priority: 18);
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _clock += dt;
+    _glowPhase += dt * 2;
+
+    // Update state based on gateState
+    switch (gateState) {
+      case GateState.locked:
+      case GateState.ustadzQuiz:
+        _state = GateTreasureChestState.closed;
+        break;
+      case GateState.hasKey:
+      case GateState.gatePuzzle:
+        _state = GateTreasureChestState.open;
+        break;
+      case GateState.unlocked:
+        _state = GateTreasureChestState.glowing;
+        break;
+    }
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+
+    final width = size.x;
+    final height = size.y;
+    final isOpen = _state != GateTreasureChestState.closed;
+    final isGlowing = _state == GateTreasureChestState.glowing;
+
+    canvas.save();
+    canvas.translate(width / 2, height);
+
+    // Chest body
+    final chestRect = ui.Rect.fromLTWH(
+      -width * 0.45,
+      -height * 0.95,
+      width * 0.9,
+      height * 0.9,
+    );
+
+    // Shadow
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        chestRect.shift(ui.Offset(0, height * 0.03)),
+        ui.Radius.circular(height * 0.06),
+      ),
+      ui.Paint()..color = const ui.Color(0x66000000),
+    );
+
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(chestRect, ui.Radius.circular(height * 0.06)),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(chestRect.left, chestRect.top),
+          ui.Offset(chestRect.right, chestRect.bottom),
+          isOpen
+              ? const [
+                  ui.Color(0xFFF5D76E),
+                  ui.Color(0xFFD4A843),
+                  ui.Color(0xFFB8860B),
+                ]
+              : const [
+                  ui.Color(0xFFA06B3D),
+                  ui.Color(0xFF8B5A2B),
+                  ui.Color(0xFF6B4226),
+                ],
+          const [0.0, 0.5, 1.0],
+        ),
+    );
+
+    // Chest border
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(chestRect, ui.Radius.circular(height * 0.06)),
+      ui.Paint()
+        ..color = isOpen
+            ? const ui.Color(0xFFB8860B)
+            : const ui.Color(0xFF5D3A1A)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Metal reinforcements (vertical bands)
+    final bandPaint = ui.Paint()
+      ..color = isOpen
+          ? const ui.Color(0xFFFFD700)
+          : const ui.Color(0xFFC0C0C0)
+      ..strokeWidth = 3;
+
+    for (var i = 0; i < 3; i++) {
+      final x = chestRect.left + chestRect.width * (i + 1) / 4;
+      canvas.drawLine(
+        ui.Offset(x, chestRect.top + height * 0.15),
+        ui.Offset(x, chestRect.bottom - height * 0.1),
+        bandPaint,
+      );
+    }
+
+    // Horizontal band
+    canvas.drawLine(
+      ui.Offset(chestRect.left + width * 0.1, chestRect.top + height * 0.35),
+      ui.Offset(chestRect.right - width * 0.1, chestRect.top + height * 0.35),
+      bandPaint,
+    );
+
+    // Lock/Keyhole area
+    final lockCenterY = chestRect.top + height * 0.55;
+    if (!isOpen) {
+      // Draw lock
+      final lockRect = ui.Rect.fromLTWH(
+        -width * 0.12,
+        lockCenterY - height * 0.12,
+        width * 0.24,
+        height * 0.24,
+      );
+      canvas.drawRRect(
+        ui.RRect.fromRectAndRadius(lockRect, ui.Radius.circular(width * 0.04)),
+        ui.Paint()..color = const ui.Color(0xFF4A4A4A),
+      );
+      // Keyhole
+      canvas.drawCircle(
+        ui.Offset(0, lockCenterY),
+        width * 0.025,
+        ui.Paint()..color = const ui.Color(0xFF1A1A1A),
+      );
+      canvas.drawRect(
+        ui.Rect.fromLTWH(
+          -width * 0.015,
+          lockCenterY,
+          width * 0.03,
+          height * 0.06,
+        ),
+        ui.Paint()..color = const ui.Color(0xFF1A1A1A),
+      );
+    } else {
+      // Draw open lid - slightly lifted
+      final lidRect = ui.Rect.fromLTWH(
+        chestRect.left + width * 0.05,
+        chestRect.top - height * 0.15,
+        chestRect.width * 0.9,
+        height * 0.25,
+      );
+      canvas.drawRRect(
+        ui.RRect.fromRectAndRadius(lidRect, ui.Radius.circular(height * 0.04)),
+        ui.Paint()
+          ..shader = ui.Gradient.linear(
+            ui.Offset(lidRect.left, lidRect.top),
+            ui.Offset(lidRect.right, lidRect.bottom),
+            [
+              const ui.Color(0xFFF5D76E),
+              const ui.Color(0xFFD4A843),
+            ],
+          ),
+      );
+      canvas.drawRRect(
+        ui.RRect.fromRectAndRadius(lidRect, ui.Radius.circular(height * 0.04)),
+        ui.Paint()
+          ..color = const ui.Color(0xFFB8860B)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+
+      // Glowing effect when open/glowing
+      final glow = (math.sin(_glowPhase) + 1) / 2;
+      final glowIntensity = isGlowing ? 0.6 + glow * 0.4 : 0.3 + glow * 0.2;
+
+      // Inner glow from chest
+      canvas.drawCircle(
+        ui.Offset(0, chestRect.top + height * 0.3),
+        width * (0.35 + glow * 0.1),
+        ui.Paint()
+          ..color = const ui.Color(0xFFFFF8D6)
+              .withAlpha((80 * glowIntensity).round()),
+      );
+
+      // Sparkles
+      for (var i = 0; i < 5; i++) {
+        final angle = _clock * 0.8 + i * math.pi * 2 / 5;
+        final r = width * (0.25 + glow * 0.15);
+        final sparkleX = math.cos(angle) * r;
+        final sparkleY = chestRect.top + height * 0.3 + math.sin(angle) * r * 0.5;
+        _drawSparkle(
+          canvas,
+          ui.Offset(sparkleX, sparkleY),
+          width * (0.035 + glow * 0.015),
+          _clock * 1.5,
+          ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+        );
+      }
+
+      // Key icon floating above chest when hasKey
+      if (_state == GateTreasureChestState.open) {
+        final keyFloat = math.sin(_clock * 2.5) * height * 0.03;
+        _drawKeyIcon(canvas, ui.Offset(0, chestRect.top - height * 0.25 + keyFloat), width * 0.28);
+      }
+    }
+
+    canvas.restore();
+  }
+
+  void _drawKeyIcon(ui.Canvas canvas, ui.Offset center, double size) {
+    final keyPaint = ui.Paint()
+      ..shader = ui.Gradient.radial(
+        center,
+        size * 0.7,
+        const [ui.Color(0xFFFFF3B0), ui.Color(0xFFFFD700), ui.Color(0xFFFFA500)],
+        const [0, 0.5, 1],
+      );
+
+    // Key bow (top circle)
+    canvas.drawCircle(
+      ui.Offset(center.dx, center.dy - size * 0.15),
+      size * 0.12,
+      keyPaint,
+    );
+    canvas.drawCircle(
+      ui.Offset(center.dx, center.dy - size * 0.15),
+      size * 0.12,
+      ui.Paint()
+        ..color = const ui.Color(0xFFB8860B)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    // Key hole in bow
+    canvas.drawCircle(
+      ui.Offset(center.dx, center.dy - size * 0.15),
+      size * 0.04,
+      ui.Paint()..color = const ui.Color(0xFF8B5A2B),
+    );
+
+    // Key shaft
+    final shaftRect = ui.Rect.fromLTWH(
+      center.dx - size * 0.035,
+      center.dy - size * 0.03,
+      size * 0.07,
+      size * 0.55,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(shaftRect, ui.Radius.circular(size * 0.02)),
+      keyPaint,
+    );
+
+    // Key teeth
+    final tooth1 = ui.Rect.fromLTWH(
+      center.dx + size * 0.035,
+      center.dy + size * 0.35,
+      size * 0.12,
+      size * 0.06,
+    );
+    final tooth2 = ui.Rect.fromLTWH(
+      center.dx + size * 0.035,
+      center.dy + size * 0.46,
+      size * 0.08,
+      size * 0.06,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(tooth1, ui.Radius.circular(size * 0.01)),
+      keyPaint,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(tooth2, ui.Radius.circular(size * 0.01)),
+      keyPaint,
+    );
+
+    // Sparkle on key
+    final sparkleGlow = (math.sin(_clock * 4) + 1) / 2;
+    _drawSparkle(
+      canvas,
+      ui.Offset(center.dx + size * 0.08, center.dy - size * 0.1),
+      size * 0.05,
+      _clock * 2,
+      ui.Paint()..color = const ui.Color(0xFFFFFFFF).withAlpha((180 * sparkleGlow).round()),
+    );
+  }
+}
+
+class FloatingKeyIconComponent extends PositionComponent {
+  final GateState gateState;
+  final Vector2 playerPosition;
+  double _clock = 0;
+  double _floatOffset = 0;
+
+  FloatingKeyIconComponent({
+    required this.gateState,
+    required this.playerPosition,
+    required super.position,
+    required super.size,
+  }) : super(anchor: Anchor.center, priority: 30);
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _clock += dt;
+    _floatOffset = math.sin(_clock * 2) * 8;
+
+    // Only visible when gateState == hasKey
+    if (gateState == GateState.hasKey) {
+      // Follow player with offset above head
+      position.setFrom(playerPosition);
+      position.y -= size.y * 0.8 + _floatOffset;
+    }
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+    if (gateState != GateState.hasKey) return;
+
+    final center = ui.Offset(size.x / 2, size.y / 2);
+    final keySize = size.x * 0.6;
+    final pulse = 1 + math.sin(_clock * 3) * 0.1;
+    final rotation = math.sin(_clock * 1.5) * 0.15;
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(pulse, pulse);
+    canvas.rotate(rotation);
+
+    // Glow behind key
+    final glow = (math.sin(_clock * 4) + 1) / 2;
+    canvas.drawCircle(
+      ui.Offset.zero,
+      keySize * (0.7 + glow * 0.2),
+      ui.Paint()
+        ..color = const ui.Color(0xFFFFF3B0).withAlpha((40 + glow * 30).round()),
+    );
+
+    // Key body
+    final keyPaint = ui.Paint()
+      ..shader = ui.Gradient.radial(
+        ui.Offset.zero,
+        keySize,
+        const [ui.Color(0xFFFFFFFF), ui.Color(0xFFFFF3B0), ui.Color(0xFFFFD700), ui.Color(0xFFFFA500)],
+        const [0, 0.3, 0.7, 1],
+      );
+
+    // Key bow (top circle)
+    canvas.drawCircle(
+      ui.Offset(0, -keySize * 0.15),
+      keySize * 0.18,
+      keyPaint,
+    );
+    canvas.drawCircle(
+      ui.Offset(0, -keySize * 0.15),
+      keySize * 0.18,
+      ui.Paint()
+        ..color = const ui.Color(0xFFB8860B)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+    // Key hole in bow
+    canvas.drawCircle(
+      ui.Offset(0, -keySize * 0.15),
+      keySize * 0.06,
+      ui.Paint()..color = const ui.Color(0xFF8B5A2B),
+    );
+
+    // Key shaft
+    final shaftRect = ui.Rect.fromLTWH(
+      -keySize * 0.05,
+      -keySize * 0.03,
+      keySize * 0.1,
+      keySize * 0.7,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(shaftRect, ui.Radius.circular(keySize * 0.03)),
+      keyPaint,
+    );
+
+    // Key teeth
+    final tooth1 = ui.Rect.fromLTWH(
+      keySize * 0.05,
+      keySize * 0.45,
+      keySize * 0.18,
+      keySize * 0.08,
+    );
+    final tooth2 = ui.Rect.fromLTWH(
+      keySize * 0.05,
+      keySize * 0.58,
+      keySize * 0.12,
+      keySize * 0.08,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(tooth1, ui.Radius.circular(keySize * 0.015)),
+      keyPaint,
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(tooth2, ui.Radius.circular(keySize * 0.015)),
+      keyPaint,
+    );
+
+    // Sparkle trail
+    for (var i = 0; i < 3; i++) {
+      final trailAngle = _clock * 2 + i * math.pi * 2 / 3;
+      final trailR = keySize * (0.5 + i * 0.15);
+      _drawSparkle(
+        canvas,
+        ui.Offset(math.cos(trailAngle) * trailR, math.sin(trailAngle) * trailR * 0.6),
+        keySize * (0.04 - i * 0.01),
+        _clock * 2.5,
+        ui.Paint()
+          ..color = const ui.Color(0xFFFFFFFF).withAlpha((200 - i * 50).round()),
+      );
+    }
+
+    canvas.restore();
+  }
 }
 
 class AdventureGate extends SpriteComponent {
