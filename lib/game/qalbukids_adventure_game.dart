@@ -74,6 +74,15 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double playerContentTop = 65;
   static const double playerContentWidth = 129;
   static const double playerContentHeight = 225;
+  // Feet offset from bottom of content area (pixels) - Zaid's feet are at bottom
+  static const double playerFeetOffsetBottom = 0;
+
+  // Aisyah spritesheet constants - adjust based on actual spritesheet
+  static const int aisyahFrameCount = 4;
+  static const double aisyahContentLeft = 0;
+  static const double aisyahContentTop = 0;
+  // Feet offset from bottom of content area - adjust so Aisyah's feet touch ground
+  static const double aisyahFeetOffsetBottom = 20;
   static const double guardianContentLeft = 65;
   static const double guardianContentTop = 90;
   static const double guardianContentWidth = 217;
@@ -137,6 +146,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   late double _playerAspectRatio;
   late double _gateAspectRatio;
   late double _guardianAspectRatio;
+  late double _playerFeetOffsetBottom;
   late AdventurePlayer _player;
   late AdventureGate _gate;
   late AdventureGuardian _guardian;
@@ -279,13 +289,15 @@ class QalbuKidsAdventureGame extends FlameGame {
     final double contentTop;
     final double contentWidth;
     final double contentHeight;
+    final double feetOffsetBottom;
     if (isFemaleAvatar) {
       // Aisyah spritesheet constants - adjust based on actual spritesheet
-      frameCount = 4;
-      contentLeft = 0;
-      contentTop = 0;
+      frameCount = aisyahFrameCount;
+      contentLeft = aisyahContentLeft;
+      contentTop = aisyahContentTop;
       contentWidth = playerSheet.width / frameCount;
       contentHeight = playerSheet.height.toDouble();
+      feetOffsetBottom = aisyahFeetOffsetBottom;
     } else {
       // Zaid spritesheet constants (original)
       frameCount = playerFrameCount;
@@ -293,7 +305,10 @@ class QalbuKidsAdventureGame extends FlameGame {
       contentTop = playerContentTop;
       contentWidth = playerContentWidth;
       contentHeight = playerContentHeight;
+      feetOffsetBottom = playerFeetOffsetBottom;
     }
+
+    _playerFeetOffsetBottom = feetOffsetBottom;
 
     // Load gate sprites with fallback
     ui.Image closedGate, openGate, guardianImg;
@@ -487,8 +502,8 @@ class QalbuKidsAdventureGame extends FlameGame {
     velocityY = 0;
     isOnGround = true;
     _jumpGraceRemaining = 0;
-    _player.groundY = surfaceY;
-    _player.position.y = surfaceY;
+    _player.groundY = surfaceY + _playerFeetOffsetBottom;
+    _player.position.y = surfaceY + _playerFeetOffsetBottom;
     _player.setWalkBob(0);
   }
 
@@ -664,15 +679,16 @@ class QalbuKidsAdventureGame extends FlameGame {
 
   void _updateJumpPhysics(double dt) {
     if (isOnGround) {
-      _player.position.y = surfaceY;
+      _player.position.y = surfaceY + _playerFeetOffsetBottom;
       velocityY = 0;
       return;
     }
 
     velocityY += gravity * dt;
     _player.position.y += velocityY * dt;
-    if (_player.position.y >= surfaceY) {
-      _player.position.y = surfaceY;
+    final groundLevel = surfaceY + _playerFeetOffsetBottom;
+    if (_player.position.y >= groundLevel) {
+      _player.position.y = groundLevel;
       velocityY = 0;
       isOnGround = true;
       _jumpGraceRemaining = 0;
@@ -989,11 +1005,12 @@ class QalbuKidsAdventureGame extends FlameGame {
   void _layoutScene() {
     final screenHeight = _screenHeight;
     final surfaceY = this.surfaceY;
+    final groundLevel = surfaceY + _playerFeetOffsetBottom;
 
-    _player.groundY = surfaceY;
+    _player.groundY = groundLevel;
     velocityY = 0;
     isOnGround = true;
-    _player.position.y = surfaceY;
+    _player.position.y = groundLevel;
     _player.resizeToHeight(
       screenHeight * playerHeightRatio,
       aspectRatio: _playerAspectRatio,
