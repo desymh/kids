@@ -10,7 +10,7 @@ import 'package:flutter/painting.dart' show Alignment, ImageRepeat;
 import '../core/fsm/adventure_fsm.dart';
 
 class QalbuKidsAdventureGame extends FlameGame {
-  static const double worldWidth = 5800;
+  static const double worldWidth = 6400;
   static const double playerSpeed = 190;
   static const double cameraFocusRatio = 0.25;
   static const double cameraDamping = 12;
@@ -23,13 +23,13 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double guardianHeightRatio = 0.44;
   static const double gateHeightRatio = 0.64;
   static const double playerStartX = 130;
-  static const double gateX = worldWidth - 260;
+  static const double gateX = worldWidth - 220;
   static const double gateGroundOffset = 4;
   static const double actorGroundOffset = 0;
   static const double guardianCollisionDistance = 60;
   // Guardian positioned to the left of the gate so player touches guardian first
-  // Distance from gate to guardian = 280px minimum to avoid hitbox overlap
-  static const double guardianGateOffset = 280;
+  // Distance from gate to guardian = 300px minimum to avoid hitbox overlap
+  static const double guardianGateOffset = 300;
   static const double roadHeightRatio = groundHeightRatio;
   static const double roadTileOverlap = 16;
   static const double parallaxSpeed = 24;
@@ -37,15 +37,16 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double walkStepTime = 0.18;
   static const double walkBobFrequency = 10;
   static const double walkBobAmplitudeRatio = 0.006;
-  static const double jumpVelocity = -640.0;
-  static const double treasureChestMinSpacing = 300;
+  static const double jumpVelocity = -736.0;
+  static const double treasureChestMinSpacing = 380;
   static const List<double> treasureChestSlots = [
-    450,
-    850,
-    1250,
-    1650,
-    2050,
-    2350,
+    420,
+    1180,
+    1940,
+    2700,
+    3460,
+    4220,
+    4980,
   ];
   static const double floatingChestHeightRatio = 0.30;
   static const double lowCoinHeightRatio = 0.14;
@@ -54,10 +55,25 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const int obstacleCount = 3;
   static const double obstacleStartClearance = 260;
   static const double obstacleGuardianClearance = 150;
-  static const double obstacleChestClearance = 90;
+  static const double obstacleChestClearance = 320;
   static const double obstaclePatrolMargin = 32;
   static const double obstacleMinSpacing = 180;
   static const double obstacleFallbackMinSpacing = 130;
+  static const double rockWidth = 72;
+  static const double rockHeight = 60;
+  static const double rockGroundSink = 12;
+  static const int rockCount = 7;
+  static const double rockChestSpacing = 320;
+  static const double rockMinSpacing = 380;
+  static const double rockArcCoinPeakHeight = 135;
+  static const double rockArcCoinSideHeight = 118;
+  static const double rockHitImmunityDuration = 0.6;
+  static const double rockHitboxHorizontalMargin = 12;
+  static const double rockHitboxMaxHeight = 32;
+  static const double playerRockHitboxHorizontalMargin = 18;
+  static const double layoutStartX = 420;
+  static const double layoutEndX = 5650;
+  static const double layoutStep = 380;
   static const double obstacleJumpGraceDuration = 0.12;
   static const double obstacleShakeDuration = 0.34;
   static const double obstacleShakeAmplitude = 4.5;
@@ -140,6 +156,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   final List<_ObstacleRockComponent> _rockObstacles = [];
   double _jumpGraceRemaining = 0;
   double _shakeRemaining = 0;
+  double _rockHitImmunityRemaining = 0;
 
   late ParallaxComponent _skyParallax;
   late AdventureBackdropWash _backdropWash;
@@ -159,25 +176,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   GateTreasureChestComponent? _gateTreasureChest;
   FloatingKeyIconComponent? _floatingKeyIcon;
 
-  // Four patterns: two low road rows and two parabolic jump arcs.
-  static const List<({double x, double heightRatio})> _coinLayout = [
-    (x: 230, heightRatio: lowCoinHeightRatio),
-    (x: 280, heightRatio: lowCoinHeightRatio),
-    (x: 330, heightRatio: lowCoinHeightRatio),
-    (x: 550, heightRatio: jumpArcStartHeightRatio),
-    (x: 600, heightRatio: 0.30),
-    (x: 650, heightRatio: jumpArcPeakHeightRatio),
-    (x: 700, heightRatio: 0.30),
-    (x: 750, heightRatio: jumpArcStartHeightRatio),
-    (x: 950, heightRatio: lowCoinHeightRatio),
-    (x: 1000, heightRatio: lowCoinHeightRatio),
-    (x: 1050, heightRatio: lowCoinHeightRatio),
-    (x: 1350, heightRatio: jumpArcStartHeightRatio),
-    (x: 1400, heightRatio: 0.30),
-    (x: 1450, heightRatio: jumpArcPeakHeightRatio),
-    (x: 1500, heightRatio: 0.30),
-    (x: 1550, heightRatio: jumpArcStartHeightRatio),
-  ];
+  List<({double x, double? arcHeight})> _coinPlan = [];
 
   QalbuKidsAdventureGame({
     this.pulauId = 1,
@@ -205,8 +204,10 @@ class QalbuKidsAdventureGame extends FlameGame {
   GateTreasureChestComponent? get gateTreasureChest => _gateTreasureChest;
   FloatingKeyIconComponent? get floatingKeyIcon => _floatingKeyIcon;
   Iterable<ObstacleComponent> get obstacles => _obstacles;
+  Iterable<PositionComponent> get rockObstacles => _rockObstacles;
   TreasureChestComponent? get activeTreasureChest => _activeTreasureChest;
   bool get isShaking => _shakeRemaining > 0;
+  bool get isRockHitImmune => _rockHitImmunityRemaining > 0;
   int get collectedCoins => _collectedCoins;
   Iterable<AdventureCloud> get clouds => const [];
   int get cloudCount => 0;
@@ -581,6 +582,8 @@ class QalbuKidsAdventureGame extends FlameGame {
     _walkClock = 0;
     _parallaxVelocityX = 0;
     _shakeRemaining = 0;
+    _rockHitImmunityRemaining = 0;
+    _player.paint.color = const ui.Color.fromARGB(255, 255, 255, 255);
     _skyParallax.parallax?.baseVelocity.setValues(0, 0);
     _wasTouchingGuardian = false;
     _updateCamera();
@@ -617,6 +620,16 @@ class QalbuKidsAdventureGame extends FlameGame {
     }
     if (_jumpGraceRemaining > 0) {
       _jumpGraceRemaining = math.max(0.0, _jumpGraceRemaining - dt);
+    }
+    if (_rockHitImmunityRemaining > 0) {
+      _rockHitImmunityRemaining =
+          math.max(0.0, _rockHitImmunityRemaining - dt);
+      final blinkPhase = (_rockHitImmunityRemaining / 0.1).floor();
+      _player.paint.color =
+          ui.Color.fromARGB(blinkPhase.isEven ? 90 : 255, 255, 255, 255);
+      if (_rockHitImmunityRemaining <= 0) {
+        _player.paint.color = const ui.Color.fromARGB(255, 255, 255, 255);
+      }
     }
 
     final moveDirection = (_moveRight ? 1.0 : 0.0) - (_moveLeft ? 1.0 : 0.0);
@@ -733,13 +746,32 @@ class QalbuKidsAdventureGame extends FlameGame {
   }
 
   void _spawnCoins() {
+    final plan = _layoutPlan();
+    final objects = [...plan.chestXs, ...plan.rockXs]..sort();
+    final defs = <({double x, double? arcHeight})>[];
+    for (var i = 0; i + 1 < objects.length; i++) {
+      final mid = (objects[i] + objects[i + 1]) / 2;
+      for (final offset in [-50.0, 0.0, 50.0]) {
+        defs.add((x: mid + offset, arcHeight: null));
+      }
+    }
+    for (final rockX in plan.rockXs) {
+      defs.add((x: rockX - 55, arcHeight: rockArcCoinSideHeight));
+      defs.add((x: rockX, arcHeight: rockArcCoinPeakHeight));
+      defs.add((x: rockX + 55, arcHeight: rockArcCoinSideHeight));
+    }
+    _coinPlan = defs;
+
     final diameter = (_screenHeight * 0.075).clamp(30.0, 42.0).toDouble();
-    for (var i = 0; i < _coinLayout.length; i++) {
-      final spawn = _coinLayout[i];
-      final heightAboveGround = _screenHeight * spawn.heightRatio;
+    for (var i = 0; i < defs.length; i++) {
+      final def = defs[i];
+      final heightAboveGround =
+          def.arcHeight ?? _screenHeight * lowCoinHeightRatio;
       final coin = CoinComponent(
-        basePosition: Vector2(spawn.x, surfaceY - heightAboveGround),
-        heightRatio: spawn.heightRatio,
+        basePosition: Vector2(def.x, surfaceY - heightAboveGround),
+        heightRatio: def.arcHeight == null
+            ? lowCoinHeightRatio
+            : def.arcHeight! / _screenHeight,
         heightAboveGround: heightAboveGround,
         phase: i * 0.83,
         size: Vector2.all(diameter),
@@ -753,57 +785,61 @@ class QalbuKidsAdventureGame extends FlameGame {
     final diameter = (_screenHeight * 0.075).clamp(30.0, 42.0).toDouble();
     for (var i = 0; i < _coins.length; i++) {
       final coin = _coins[i];
-      final spawn = _coinLayout[i];
+      final def = _coinPlan[i];
       coin.size.setAll(diameter);
-      coin.heightAboveGround = _screenHeight * spawn.heightRatio;
+      coin.basePosition.x = def.x;
+      coin.position.x = def.x;
+      coin.heightAboveGround =
+          def.arcHeight ?? _screenHeight * lowCoinHeightRatio;
       coin.basePosition.y = surfaceY - coin.heightAboveGround;
       coin.position.y = coin.basePosition.y;
       coin.scale.setAll(1);
     }
   }
 
-  double _chestX(int index, int chestCount) {
-    if (chestCount <= 1) return treasureChestSlots[2];
-
-    final lastSlot = treasureChestSlots.length - 1;
-    final List<int> indices;
-    switch (chestCount) {
-      case 2:
-        indices = [0, lastSlot];
-        break;
-      case 3:
-        indices = [0, 2, lastSlot];
-        break;
-      case 4:
-        indices = [0, 1, 3, lastSlot];
-        break;
-      default:
-        if (chestCount <= treasureChestSlots.length) {
-          return treasureChestSlots[index];
-        }
-        final progress = index / (chestCount - 1);
-        return treasureChestSlots.first +
-            (treasureChestSlots.last - treasureChestSlots.first) * progress;
+  ({List<double> chestXs, List<double> rockXs}) _layoutPlan() {
+    final slotXs = <double>[];
+    for (var x = layoutStartX; x <= layoutEndX; x += layoutStep) {
+      slotXs.add(x);
     }
-    return treasureChestSlots[indices[index]];
+    final chestSlotXs = <double>[
+      for (var i = 0; i < slotXs.length; i += 2) slotXs[i],
+    ];
+    final rockXs = <double>[
+      for (var i = 1; i < slotXs.length; i += 2) slotXs[i],
+    ];
+
+    final chestCount = treasureQuestionGroups.length;
+    final chestXs = <double>[];
+    if (chestCount == 1) {
+      chestXs.add(chestSlotXs.first);
+    } else if (chestCount > 1) {
+      for (var i = 0; i < chestCount; i++) {
+        final slotIndex =
+            (i * (chestSlotXs.length - 1) / (chestCount - 1)).round();
+        final clampedIndex =
+            slotIndex.clamp(0, chestSlotXs.length - 1).toInt();
+        var x = chestSlotXs[clampedIndex];
+        if (chestXs.isNotEmpty && x <= chestXs.last) {
+          x = chestXs.last + layoutStep * 2;
+        }
+        chestXs.add(x);
+      }
+    }
+    return (chestXs: chestXs, rockXs: rockXs);
   }
 
   void _spawnTreasureChests() {
     final chestCount = treasureQuestionGroups.length;
     if (chestCount == 0) return;
 
+    final plan = _layoutPlan();
     for (var i = 0; i < chestCount; i++) {
-      final isFloating = chestCount > 1 && i.isOdd;
-      final heightRatio = isFloating ? floatingChestHeightRatio : 0.0;
-      final heightAboveGround = _screenHeight * heightRatio;
       final chest = TreasureChestComponent(
         questions: treasureQuestionGroups[i],
-        basePosition: Vector2(
-          _chestX(i, chestCount),
-          surfaceY - heightAboveGround,
-        ),
-        heightRatio: heightRatio,
-        heightAboveGround: heightAboveGround,
+        basePosition: Vector2(plan.chestXs[i], surfaceY),
+        heightRatio: 0,
+        heightAboveGround: 0,
         size: Vector2.all(1),
         phase: i * 0.83,
       );
@@ -833,7 +869,6 @@ class QalbuKidsAdventureGame extends FlameGame {
 
     final blockedIntervals = <({double start, double end})>[];
     for (final chest in _treasureChests) {
-      if (chest.isFloating) continue;
       blockedIntervals.add((
         start: chest.position.x - obstacleChestClearance - obstaclePatrolMargin,
         end: chest.position.x + obstacleChestClearance + obstaclePatrolMargin,
@@ -921,10 +956,18 @@ class QalbuKidsAdventureGame extends FlameGame {
     }
   }
 
-void _spawnRockObstacles() {
-    const positions = [450.0, 1050.0, 1700.0, 2350.0, 3000.0, 3650.0, 4300.0, 4900.0];
-    for (final x in positions) {
-      final rock = _ObstacleRockComponent(position: Vector2(x, surfaceY));
+  void _layoutRockObstacles() {
+    for (final rock in _rockObstacles) {
+      rock.size.setValues(rockWidth, rockHeight);
+      rock.position.y = surfaceY - rockHeight + rockGroundSink;
+    }
+  }
+
+  void _spawnRockObstacles() {
+    for (final x in _layoutPlan().rockXs) {
+      final rock = _ObstacleRockComponent(
+        position: Vector2(x, surfaceY - rockHeight + rockGroundSink),
+      );
       _rockObstacles.add(rock);
       world.add(rock);
     }
@@ -952,13 +995,29 @@ void _spawnRockObstacles() {
   }
 
 void _checkRockObstacleCollision() {
-    final playerBounds = _playerBodyBounds();
+    if (_rockHitImmunityRemaining > 0) return;
+    final bodyBounds = _playerBodyBounds();
+    final playerBounds = ui.Rect.fromLTWH(
+      bodyBounds.left + playerRockHitboxHorizontalMargin,
+      bodyBounds.top,
+      math.max(
+        0.0,
+        bodyBounds.width - playerRockHitboxHorizontalMargin * 2,
+      ),
+      bodyBounds.height,
+    );
     for (final rock in _rockObstacles) {
       if (!playerBounds.overlaps(rock.hitBounds)) continue;
       final rockTop = rock.hitBounds.top;
       if (_player.position.y <= rockTop + 8) continue;
-      _player.position.x -= 70;
+      _player.position.x = (rock.position.x - _player.size.x - 20)
+          .clamp(48, worldWidth - 48)
+          .toDouble();
+      _rockHitImmunityRemaining = rockHitImmunityDuration;
+      _player.paint.color = const ui.Color.fromARGB(90, 255, 255, 255);
       _shakeRemaining = obstacleShakeDuration;
+      onObstacleHit?.call();
+      return;
     }
   }
 
@@ -1098,6 +1157,7 @@ void _checkRockObstacleCollision() {
       );
     }
 
+    _layoutRockObstacles();
     _layoutCoins();
     _layoutTreasureChests();
     _layoutObstacles();
@@ -2478,13 +2538,18 @@ class AdventureCloud extends PositionComponent {
 }
 class _ObstacleRockComponent extends PositionComponent {
   _ObstacleRockComponent({required super.position})
-      : super(anchor: Anchor.bottomCenter, priority: 21, size: Vector2(48, 42));
+      : super(anchor: Anchor.topCenter, priority: 21, size: Vector2(72, 60));
 
   ui.Rect get hitBounds => ui.Rect.fromLTWH(
-        position.x - size.x / 2,
-        position.y - size.y,
-        size.x,
-        size.y,
+        position.x -
+            size.x / 2 +
+            QalbuKidsAdventureGame.rockHitboxHorizontalMargin,
+        position.y +
+            size.y -
+            QalbuKidsAdventureGame.rockGroundSink -
+            QalbuKidsAdventureGame.rockHitboxMaxHeight,
+        size.x - QalbuKidsAdventureGame.rockHitboxHorizontalMargin * 2,
+        QalbuKidsAdventureGame.rockHitboxMaxHeight,
       );
 
   @override
@@ -2492,19 +2557,97 @@ class _ObstacleRockComponent extends PositionComponent {
     if (size.x <= 0 || size.y <= 0) return;
     final width = size.x;
     final height = size.y;
+
+    // Dark base shadow grounding the rock on the road surface.
+    canvas.drawOval(
+      ui.Rect.fromLTWH(
+        width * 0.04,
+        height * 0.80,
+        width * 0.92,
+        height * 0.18,
+      ),
+      ui.Paint()..color = const ui.Color(0x66000000),
+    );
+
     final rock = ui.Path()
-      ..moveTo(width * 0.1, height * 0.9)
-      ..quadraticBezierTo(0, height * 0.5, width * 0.25, height * 0.35)
-      ..quadraticBezierTo(width * 0.5, height * 0.05, width * 0.75, height * 0.35)
-      ..quadraticBezierTo(width, height * 0.5, width * 0.9, height * 0.9)
+      ..moveTo(width * 0.08, height * 0.92)
+      ..quadraticBezierTo(width * 0.02, height * 0.55, width * 0.22, height * 0.38)
+      ..quadraticBezierTo(width * 0.38, height * 0.08, width * 0.62, height * 0.16)
+      ..quadraticBezierTo(width * 0.92, height * 0.28, width * 0.94, height * 0.62)
+      ..quadraticBezierTo(width * 0.96, height * 0.84, width * 0.84, height * 0.92)
       ..close();
-    canvas.drawPath(rock, ui.Paint()..color = const ui.Color(0xFF7A6A55));
+    canvas.drawPath(
+      rock,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(width * 0.15, height * 0.05),
+          ui.Offset(width * 0.85, height * 0.95),
+          const [ui.Color(0xFFA89173), ui.Color(0xFF6E5B43)],
+        ),
+    );
+    // Crisp cartoon outline.
     canvas.drawPath(
       rock,
       ui.Paint()
         ..color = const ui.Color(0xFF3D2817)
         ..style = ui.PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 3,
+    );
+    // Top-left highlight facet.
+    final highlight = ui.Path()
+      ..moveTo(width * 0.24, height * 0.42)
+      ..quadraticBezierTo(width * 0.38, height * 0.14, width * 0.58, height * 0.20)
+      ..quadraticBezierTo(width * 0.46, height * 0.36, width * 0.30, height * 0.48)
+      ..close();
+    canvas.drawPath(
+      highlight,
+      ui.Paint()..color = const ui.Color(0x33FFFFFF),
+    );
+    // Cracks / facet lines.
+    final crackPaint = ui.Paint()
+      ..color = const ui.Color(0x553D2817)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    canvas.drawLine(
+      ui.Offset(width * 0.30, height * 0.48),
+      ui.Offset(width * 0.42, height * 0.72),
+      crackPaint,
+    );
+    canvas.drawLine(
+      ui.Offset(width * 0.42, height * 0.72),
+      ui.Offset(width * 0.62, height * 0.80),
+      crackPaint,
+    );
+    canvas.drawLine(
+      ui.Offset(width * 0.64, height * 0.30),
+      ui.Offset(width * 0.68, height * 0.55),
+      crackPaint,
+    );
+    // Speckles.
+    canvas.drawCircle(
+      ui.Offset(width * 0.36, height * 0.38),
+      width * 0.045,
+      ui.Paint()..color = const ui.Color(0xFFD8C9A8),
+    );
+    canvas.drawCircle(
+      ui.Offset(width * 0.72, height * 0.62),
+      width * 0.04,
+      ui.Paint()..color = const ui.Color(0xFF57452F),
+    );
+    canvas.drawCircle(
+      ui.Offset(width * 0.55, height * 0.80),
+      width * 0.035,
+      ui.Paint()..color = const ui.Color(0xFFD8C9A8),
+    );
+    // Moss patch at the base.
+    canvas.drawOval(
+      ui.Rect.fromLTWH(
+        width * 0.10,
+        height * 0.74,
+        width * 0.34,
+        height * 0.16,
+      ),
+      ui.Paint()..color = const ui.Color(0xFF6F9B58),
     );
   }
 }

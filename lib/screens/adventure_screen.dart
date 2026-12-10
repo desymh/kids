@@ -69,6 +69,7 @@ class AdventureScreen extends StatefulWidget {
   final String namaPulau;
   final Duration timeLimit;
   final bool obstaclesEnabled;
+  final bool autoStart;
 
   const AdventureScreen({
     super.key,
@@ -76,6 +77,7 @@ class AdventureScreen extends StatefulWidget {
     required this.namaPulau,
     this.timeLimit = const Duration(seconds: 180),
     this.obstaclesEnabled = false,
+    this.autoStart = false,
   });
 
   @override
@@ -86,8 +88,6 @@ class _AdventureScreenState extends State<AdventureScreen> {
   static const _pesanNyawaHabis =
       'Nyawamu habis (0 ❤️)! Yuk baca materi di Menu Belajar atau selesaikan Simulasi Praktik untuk menambah nyawa.';
   static const _islandCompletionDelay = Duration(milliseconds: 2800);
-  static const _pesanRintangan =
-      '⚠️ Ups! Kena rintangan! Ayo lompati dan mulai dari awal jalur ya!';
   static const _pesanWaktuHabis =
       '⏰ Waktu Habis! Yuk coba lagi dan lebih sigap melompati rintangan serta menjawab kuis!';
 
@@ -108,6 +108,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
   bool _timeoutDialogOpen = false;
   bool _pauseDialogOpen = false;
   bool _isPaused = false;
+  bool _isGameStarted = false;
   bool _gatePuzzleDialogOpen = false;
   bool _showStartOverlay = true;
   late int _remainingSeconds;
@@ -118,6 +119,11 @@ class _AdventureScreenState extends State<AdventureScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.autoStart) {
+      _showStartOverlay = false;
+      _isGameStarted = true;
+      _isPaused = false;
+    }
     unawaited(SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
@@ -127,7 +133,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
     _countdownTimer = Timer.periodic(
       const Duration(seconds: 1),
       (_) {
-        if (_isPaused || !mounted) return;
+        if (!_isGameStarted || _isPaused || !mounted) return;
         _handleCountdownTick();
       },
     );
@@ -170,6 +176,9 @@ class _AdventureScreenState extends State<AdventureScreen> {
         treasureQuestionGroups: _chestQuestionGroups,
       );
     });
+    if (!_isGameStarted) {
+      _game?.pauseEngine();
+    }
   }
 
   @override
@@ -206,39 +215,50 @@ void _handleCoinCollected() {
   void _handleObstacleHit() {
     if (!mounted || _returningToMap) return;
     unawaited(HapticFeedback.lightImpact());
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        key: const ValueKey('adventure-obstacle-warning'),
-        duration: const Duration(seconds: 2),
-        backgroundColor: Colors.amber[50],
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.amber[200]!),
-        ),
-        content: Row(
-          children: [
-            Icon(Icons.info_outline_rounded, color: Colors.amber[900]),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _pesanRintangan,
-                style: TextStyle(
-                  color: Colors.brown[800],
-                  fontWeight: FontWeight.w700,
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _returningToMap) return;
+      setState(() => _koin = math.max(0, _koin - 1));
+      _coinSaveQueue = _coinSaveQueue.then((_) async {
+        await _walletReady;
+        await _storage.setKoin(_koin);
+      });
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          key: const ValueKey('adventure-obstacle-warning'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          backgroundColor: Colors.amber[50],
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Colors.amber[200]!),
+          ),
+          content: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: Colors.amber[900]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '-1 🪙 Koin! Hati-hati lompati batu!',
+                  style: TextStyle(
+                    color: Colors.brown[800],
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   void _handleCountdownTick() {
-    if (_isPaused ||
+    if (_game == null ||
+        !_isGameStarted ||
+        _isPaused ||
         !mounted ||
         _timerExpired ||
         _returningToMap ||
@@ -346,7 +366,10 @@ void _handleCoinCollected() {
     if (!mounted) return;
     setState(() {
       _showStartOverlay = false;
+      _isGameStarted = true;
+      _isPaused = false;
     });
+    _game?.resumeEngine();
   }
 
   void _returnToMapFromStart() {
@@ -369,6 +392,7 @@ void _handleCoinCollected() {
           pulauId: widget.pulauId,
           namaPulau: widget.namaPulau,
           obstaclesEnabled: widget.obstaclesEnabled,
+          autoStart: true,
         ),
       ),
     );
@@ -1330,22 +1354,15 @@ _HudButton(
                   onPressed: _returningToMap || _pauseDialogOpen
                       ? () {}
                       : () {
+                          _isPaused = true;
                           _game?.pauseEngine();
                           _showPauseDialog();
                         },
                 ),
-                // Right: Key indicator, Coins, Lives
+                // Right: Coins, Lives
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _KeyIndicator(
-                      key: const ValueKey('adventure-key-indicator'),
-                      gateState: _game!.fsm.gateState,
-                      hasKey: _game!.fsm.hasKey,
-                      onTalkToUstadz: _handleGuardianTouched,
-                      onOpenGatePuzzle: _showGatePuzzleDialog,
-                    ),
-                    const SizedBox(width: 8),
                     _HudStatCapsule(
                       key: const ValueKey('adventure-coins'),
                       emoji: '🪙',
@@ -1549,114 +1566,6 @@ class _AdventureTimerCapsuleState extends State<_AdventureTimerCapsule>
         ),
       ),
     );
-  }
-}
-
-class _KeyIndicator extends StatelessWidget {
-  final GateState gateState;
-  final bool hasKey;
-  final VoidCallback? onTalkToUstadz;
-  final VoidCallback? onOpenGatePuzzle;
-
-  const _KeyIndicator({
-    super.key,
-    required this.gateState,
-    required this.hasKey,
-    this.onTalkToUstadz,
-    this.onOpenGatePuzzle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    String text;
-    Color bgColor;
-    Color textColor;
-    IconData icon;
-    bool isClickable = false;
-    VoidCallback? clickCallback;
-
-    switch (gateState) {
-      case GateState.locked:
-        text = '🔑 Belum Ada Kunci';
-        bgColor = Colors.grey[100]!;
-        textColor = Colors.grey[700]!;
-        icon = Icons.lock_outline;
-        isClickable = true; // Whole indicator clickable to start quiz
-        clickCallback = onTalkToUstadz;
-        break;
-      case GateState.ustadzQuiz:
-        text = '📝 Ujian Ustadz...';
-        bgColor = Colors.blue[50]!;
-        textColor = Colors.blue[700]!;
-        icon = Icons.quiz_outlined;
-        isClickable = true; // Clickable to re-open quiz if dismissed
-        clickCallback = onTalkToUstadz;
-        break;
-      case GateState.hasKey:
-        text = '🔑 Kunci Siap — Sentuh Gerbang!';
-        bgColor = Colors.amber[50]!;
-        textColor = Colors.amber[800]!;
-        icon = Icons.key_rounded;
-        isClickable = true; // Whole indicator clickable
-        clickCallback = onOpenGatePuzzle;
-        break;
-      case GateState.gatePuzzle:
-        text = '🔐 Susun Urutan Rukun';
-        bgColor = Colors.purple[50]!;
-        textColor = Colors.purple[700]!;
-        icon = Icons.lock_open_rounded;
-        isClickable = true; // Clickable to re-open puzzle if dismissed
-        clickCallback = onOpenGatePuzzle;
-        break;
-      case GateState.unlocked:
-        text = '🔓 Gerbang Terbuka';
-        bgColor = Colors.green[50]!;
-        textColor = Colors.green[700]!;
-        icon = Icons.check_circle_rounded;
-        break;
-    }
-
-    Widget indicator = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-      decoration: BoxDecoration(
-        color: bgColor.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: textColor.withValues(alpha: 0.42), width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            offset: Offset(0, 4),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 20),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w900,
-              fontSize: 14,
-            ),
-          ),
-        ],
-      ),
-    );
-
-    // Make the whole indicator clickable when in locked, ustadzQuiz, hasKey, or gatePuzzle state
-    if (isClickable && clickCallback != null) {
-      return InkWell(
-        onTap: clickCallback,
-        borderRadius: BorderRadius.circular(999),
-        child: indicator,
-      );
-    }
-
-    return indicator;
   }
 }
 
@@ -2379,33 +2288,45 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
     final isCorrect =
         _answered && _selectedIndex != null && _selectedIndex == correctIndex;
 
-    // Compact dialog - smaller max height to avoid scrolling
-    final maxDialogHeight = MediaQuery.of(context).size.height * 0.75;
     return Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 560,
-          maxHeight: maxDialogHeight,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 620),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8E7),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFF5D3A1A), width: 3.5),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              offset: Offset(0, 6),
+              blurRadius: 0,
+            ),
+            BoxShadow(
+              color: Color(0x33000000),
+              offset: Offset(0, 10),
+              blurRadius: 18,
+            ),
+          ],
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: _error != null
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Kembali'),
-                    ),
-                  ],
-                )
-              : _finished
-                  ? _buildResult()
-                  : _buildQuestion(options, correctIndex, isCorrect),
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        child: _error != null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Kembali'),
+                  ),
+                ],
+              )
+            : _finished
+                ? _buildResult()
+                : _buildQuestion(options, correctIndex, isCorrect),
       ),
     );
   }
@@ -2429,6 +2350,117 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
     final feedbackBackground = isCorrect
         ? Colors.green[50]
         : (isTreasureChest ? Colors.amber[50] : Colors.red[50]);
+    final badgeText = isTreasureChest
+        ? 'Soal ${_index + 1} / ${_questions.length}'
+        : 'Ujian Ustadz ${_index + 1} / 9';
+    final title = isTreasureChest
+        ? 'Peti Harta Karun'
+        : 'Ujian Akhir ${widget.namaPulau}';
+    final isLastQuestion = _index == _questions.length - 1;
+
+    Widget optionButton(int index) {
+      final option = options[index];
+      const letters = ['A', 'B', 'C', 'D'];
+      final letter =
+          index < letters.length ? letters[index] : '${index + 1}';
+      final isCorrectOption = index == correctIndex;
+      final isSelected = index == _selectedIndex;
+      Color background;
+      Color foreground;
+      Color edge;
+      Color badgeBackground;
+      Color badgeForeground;
+      if (_answered && isCorrectOption) {
+        background = const Color(0xFF43A047);
+        foreground = Colors.white;
+        edge = const Color(0xFF2E7D32);
+        badgeBackground = Colors.white;
+        badgeForeground = const Color(0xFF2E7D32);
+      } else if (_answered && isSelected) {
+        background = const Color(0xFFEF9A9A);
+        foreground = const Color(0xFF7B1F1F);
+        edge = const Color(0xFFC62828);
+        badgeBackground = Colors.white;
+        badgeForeground = const Color(0xFFC62828);
+      } else if (_answered) {
+        background = const Color(0xFFF3E8CF);
+        foreground = const Color(0xFF8A7A63);
+        edge = const Color(0xFFD8C7A3);
+        badgeBackground = const Color(0xFFE8DCC0);
+        badgeForeground = const Color(0xFF8A7A63);
+      } else {
+        background = Colors.white;
+        foreground = const Color(0xFF4E342E);
+        edge = const Color(0xFF8D5A2B);
+        badgeBackground = const Color(0xFF8D5A2B);
+        badgeForeground = Colors.white;
+      }
+      return ElevatedButton(
+        onPressed: _answered ? null : () => _answer(index),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: background,
+          disabledBackgroundColor: background,
+          foregroundColor: foreground,
+          disabledForegroundColor: foreground,
+          elevation: _answered ? 0 : 3,
+          shadowColor: edge,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: edge, width: 2),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: badgeBackground,
+                shape: BoxShape.circle,
+                border: Border.all(color: edge, width: 1.5),
+              ),
+              child: Text(
+                letter,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  color: badgeForeground,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                option,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.left,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final optionRows = <Widget>[];
+    for (var i = 0; i < options.length; i += 2) {
+      if (optionRows.isNotEmpty) {
+        optionRows.add(const SizedBox(height: 10));
+      }
+      final rowChildren = <Widget>[Expanded(child: optionButton(i))];
+      if (i + 1 < options.length) {
+        rowChildren.add(const SizedBox(width: 10));
+        rowChildren.add(Expanded(child: optionButton(i + 1)));
+      }
+      optionRows.add(Row(children: rowChildren));
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -2436,18 +2468,52 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
       children: [
         Row(
           children: [
-            Expanded(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8D5A2B),
+                borderRadius: BorderRadius.circular(999),
+              ),
               child: Text(
-                isTreasureChest
-                    ? 'Peti Harta Karun'
-                    : 'Ujian Akhir ${widget.namaPulau}',
+                badgeText,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 11,
                   fontWeight: FontWeight.w900,
-                  color: Colors.teal,
+                  color: Colors.white,
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF5D3A1A),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFECB3),
+                borderRadius: BorderRadius.circular(999),
+                border:
+                    Border.all(color: const Color(0xFF8D5A2B), width: 1.2),
+              ),
+              child: const Text(
+                '+1 ❤️',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF6D4C00),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -2460,70 +2526,40 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
                   const Icon(Icons.favorite_rounded,
                       color: Colors.red, size: 18),
                   const SizedBox(width: 4),
-                  Text('$_nyawa',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                  Text(
+                    '$_nyawa',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w900, fontSize: 14),
+                  ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Text('Soal ${_index + 1}/${_questions.length}', style: const TextStyle(fontSize: 13)),
-        const SizedBox(height: 8),
-        Text(
-          _questions[_index]['pertanyaan'] as String,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF3D6),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFD8B36A), width: 1.5),
+          ),
+          child: Text(
+            _questions[_index]['pertanyaan'] as String,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF4E342E),
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = (constraints.maxWidth - 10) / 2;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: options.asMap().entries.map((entry) {
-                final index = entry.key;
-                final option = entry.value;
-                Color? background;
-                if (_answered) {
-                  if (index == correctIndex) {
-                    background = Colors.green[100];
-                  } else if (index == _selectedIndex) {
-                    background = Colors.red[100];
-                  }
-                }
-                return SizedBox(
-                  width: width,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _answered ? null : () => _answer(index),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: background ?? Colors.white,
-                      foregroundColor: Colors.black,
-                      elevation: 1,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.grey[300]!),
-                      ),
-                    ),
-                    child: Text(
-                      option,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                );
-              }).toList(),
-            );
-          },
-        ),
+        const SizedBox(height: 10),
+        ...optionRows,
         if (_answered) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
               color: feedbackBackground,
               borderRadius: BorderRadius.circular(12),
@@ -2534,20 +2570,33 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
               style: TextStyle(
                 color: feedbackColor,
                 fontWeight: FontWeight.bold,
-                fontSize: 13,
+                fontSize: 12.5,
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ElevatedButton(
             onPressed: _next,
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 44),
+              backgroundColor: const Color(0xFF43A047),
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shadowColor: const Color(0xFF2E7D32),
+              minimumSize: const Size(double.infinity, 48),
               padding: const EdgeInsets.symmetric(vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side:
+                    BorderSide(color: const Color(0xFF2E7D32), width: 2.5),
+              ),
             ),
             child: Text(
-              _index == _questions.length - 1 ? 'Lihat Hasil' : 'Lanjut',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              isLastQuestion ? 'SELESAI' : 'LANJUT',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+              ),
             ),
           ),
         ],
