@@ -13,6 +13,7 @@ import '../core/storage_service.dart';
 import '../data/bank_soal.dart';
 import '../game/qalbukids_adventure_game.dart';
 import 'peta_screen.dart';
+import '../widgets/adventure_pause_overlay.dart';
 import '../widgets/adventure_start_banner.dart';
 
 List<List<Map<String, dynamic>>> partitionTreasureChestQuestions(
@@ -184,9 +185,12 @@ class _AdventureScreenState extends State<AdventureScreen> {
     });
   }
 
-  void _handleCoinCollected() {
+void _handleCoinCollected() {
     if (!mounted) return;
-    setState(() => _koin++);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _koin++);
+    });
     _pendingCoinSaves++;
     _coinSaveQueue = _coinSaveQueue.then((_) async {
       await _walletReady;
@@ -1074,101 +1078,28 @@ class _AdventureScreenState extends State<AdventureScreen> {
     if (_pauseDialogOpen) return;
     _pauseDialogOpen = true;
     _game!.pauseEngine();
-    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 400,
-            maxHeight: maxDialogHeight,
-          ),
-          child: SingleChildScrollView(
-            child: AlertDialog(
-              key: const ValueKey('adventure-pause-dialog'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              backgroundColor: Colors.teal[50],
-              title: const Text(
-                '⏸️ Jeda Petualangan',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-              ),
-              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 6),
-                  ElevatedButton.icon(
-                    key: const ValueKey('pause-resume'),
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _pauseDialogOpen = false;
-                      _game!.resumeEngine();
-                    },
-                    icon: const Icon(Icons.play_arrow_rounded, color: Colors.green, size: 20),
-                    label: const Text(
-                      '▶️ Lanjutkan',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green[50],
-                      foregroundColor: Colors.green[900],
-                      minimumSize: const Size(double.infinity, 44),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton.icon(
-                    key: const ValueKey('pause-restart'),
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _pauseDialogOpen = false;
-                      _game!.resumeEngine();
-                      _restartIsland();
-                    },
-                    icon: const Icon(Icons.restart_alt_rounded, color: Colors.amber, size: 20),
-                    label: const Text(
-                      '🔄 Mulai dari Awal',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.amber[50],
-                      foregroundColor: Colors.amber[900],
-                      minimumSize: const Size(double.infinity, 44),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton.icon(
-                    key: const ValueKey('pause-exit'),
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _pauseDialogOpen = false;
-                      _game!.resumeEngine();
-                      _returnToMap();
-                    },
-                    icon: const Icon(Icons.home_rounded, color: Colors.red, size: 20),
-                    label: const Text(
-                      '🏠 Keluar',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red[50],
-                      foregroundColor: Colors.red[900],
-                      minimumSize: const Size(double.infinity, 44),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                ],
-              ),
-            ),
-          ),
-        ),
+      builder: (dialogContext) => AdventurePauseOverlay(
+        key: const ValueKey('adventure-pause-dialog'),
+        onResume: () {
+          Navigator.pop(dialogContext);
+          _pauseDialogOpen = false;
+          _game!.resumeEngine();
+        },
+        onRestart: () {
+          Navigator.pop(dialogContext);
+          _pauseDialogOpen = false;
+          _game!.resumeEngine();
+          _restartIsland();
+        },
+        onExit: () {
+          Navigator.pop(dialogContext);
+          _pauseDialogOpen = false;
+          _game!.resumeEngine();
+          _returnToMap();
+        },
       ),
     ).whenComplete(() {
       if (mounted) _pauseDialogOpen = false;
@@ -1362,9 +1293,14 @@ class _AdventureScreenState extends State<AdventureScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Left: Back button
-                _HudButton(
+_HudButton(
                   icon: Icons.arrow_back_rounded,
-                  onPressed: _returningToMap ? () {} : () => Navigator.pop(context),
+                  onPressed: _returningToMap || _pauseDialogOpen
+                      ? () {}
+                      : () {
+                          _game?.pauseEngine();
+                          _showPauseDialog();
+                        },
                 ),
                 // Center: Key indicator
                 _KeyIndicator(
@@ -1392,16 +1328,10 @@ class _AdventureScreenState extends State<AdventureScreen> {
                       value: _nyawa,
                       label: 'Nyawa',
                       accent: Colors.red[700]!,
-                    ),
-                    const SizedBox(width: 8),
-                    _HudButton(
-                      icon: Icons.pause_circle_filled_rounded,
-                      onPressed: _returningToMap || _pauseDialogOpen
-                          ? () {}
-                          : () => _showPauseDialog(),
-                    ),
-                  ],
-                ),
+),
+                     const SizedBox(width: 8),
+                   ],
+                 ),
               ],
             ),
           ),
@@ -1435,27 +1365,15 @@ class _AdventureScreenState extends State<AdventureScreen> {
               child: _JumpControl(onPressed: _game!.jump),
             ),
           ),
-          // Start overlay - game-style wooden banner
           if (_showStartOverlay)
             Positioned.fill(
-              child: IgnorePointer(
-                ignoring: false,
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * 0.92,
-                        maxHeight: MediaQuery.of(context).size.height * 0.85,
-                      ),
-                      child: AdventureStartBanner(
-                        pulauId: widget.pulauId,
-                        namaPulau: widget.namaPulau,
-                        onStart: _startAdventure,
-                        onBack: _returnToMapFromStart,
-                      ),
-                    ),
-                  ),
+              child: Container(
+                color: Colors.black54,
+                child: AdventureStartBanner(
+                  pulauId: widget.pulauId,
+                  namaPulau: widget.namaPulau,
+                  onStart: _startAdventure,
+                  onBack: _returnToMapFromStart,
                 ),
               ),
             ),
@@ -1493,8 +1411,7 @@ class _AdventureTimerCapsule extends StatefulWidget {
   final int remainingSeconds;
   final bool isUrgent;
 
-  const _AdventureTimerCapsule({
-    super.key,
+const _AdventureTimerCapsule({
     required this.remainingSeconds,
     required this.isUrgent,
   });
@@ -1746,8 +1663,7 @@ class _KeyObtainedChestVisual extends StatefulWidget {
   final int stars;
   final bool isPerfect;
 
-  const _KeyObtainedChestVisual({
-    super.key,
+const _KeyObtainedChestVisual({
     required this.stars,
     required this.isPerfect,
   });

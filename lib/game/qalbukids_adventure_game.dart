@@ -10,7 +10,7 @@ import 'package:flutter/painting.dart' show Alignment, ImageRepeat;
 import '../core/fsm/adventure_fsm.dart';
 
 class QalbuKidsAdventureGame extends FlameGame {
-  static const double worldWidth = 3000;
+  static const double worldWidth = 5800;
   static const double playerSpeed = 190;
   static const double cameraFocusRatio = 0.25;
   static const double cameraDamping = 12;
@@ -37,7 +37,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double walkStepTime = 0.18;
   static const double walkBobFrequency = 10;
   static const double walkBobAmplitudeRatio = 0.006;
-  static const double jumpVelocity = -520.0;
+  static const double jumpVelocity = -640.0;
   static const double treasureChestMinSpacing = 300;
   static const List<double> treasureChestSlots = [
     450,
@@ -137,6 +137,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   int _collectedCoins = 0;
   TreasureChestComponent? _activeTreasureChest;
   final List<ObstacleComponent> _obstacles = [];
+  final List<_ObstacleRockComponent> _rockObstacles = [];
   double _jumpGraceRemaining = 0;
   double _shakeRemaining = 0;
 
@@ -466,6 +467,7 @@ class QalbuKidsAdventureGame extends FlameGame {
     _layoutTreasureChests();
     _spawnObstacles();
     _layoutObstacles();
+    _spawnRockObstacles();
     _loaded = true;
   }
 
@@ -668,6 +670,7 @@ class QalbuKidsAdventureGame extends FlameGame {
     _triggerTouchedTreasureChest();
     if (_activeTreasureChest != null) return;
     if (_checkObstacleCollision()) return;
+    _checkRockObstacleCollision();
 
     final touchesGuardian = _touchesGuardian();
     if (!touchesGuardian) _wasTouchingGuardian = false;
@@ -918,6 +921,15 @@ class QalbuKidsAdventureGame extends FlameGame {
     }
   }
 
+void _spawnRockObstacles() {
+    const positions = [450.0, 1050.0, 1700.0, 2350.0, 3000.0, 3650.0, 4300.0, 4900.0];
+    for (final x in positions) {
+      final rock = _ObstacleRockComponent(position: Vector2(x, surfaceY));
+      _rockObstacles.add(rock);
+      world.add(rock);
+    }
+  }
+
   bool _checkObstacleCollision() {
     if (!obstaclesEnabled ||
         fsm.gateState != GateState.locked ||
@@ -937,6 +949,17 @@ class QalbuKidsAdventureGame extends FlameGame {
       return true;
     }
     return false;
+  }
+
+void _checkRockObstacleCollision() {
+    final playerBounds = _playerBodyBounds();
+    for (final rock in _rockObstacles) {
+      if (!playerBounds.overlaps(rock.hitBounds)) continue;
+      final rockTop = rock.hitBounds.top;
+      if (_player.position.y <= rockTop + 8) continue;
+      _player.position.x -= 70;
+      _shakeRemaining = obstacleShakeDuration;
+    }
   }
 
   ui.Rect _playerBodyBounds() {
@@ -2450,6 +2473,38 @@ class AdventureCloud extends PositionComponent {
       ui.Offset(width * 0.73, height * 0.40),
       height * 0.29,
       paint,
+    );
+  }
+}
+class _ObstacleRockComponent extends PositionComponent {
+  _ObstacleRockComponent({required super.position})
+      : super(anchor: Anchor.bottomCenter, priority: 21, size: Vector2(48, 42));
+
+  ui.Rect get hitBounds => ui.Rect.fromLTWH(
+        position.x - size.x / 2,
+        position.y - size.y,
+        size.x,
+        size.y,
+      );
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+    final width = size.x;
+    final height = size.y;
+    final rock = ui.Path()
+      ..moveTo(width * 0.1, height * 0.9)
+      ..quadraticBezierTo(0, height * 0.5, width * 0.25, height * 0.35)
+      ..quadraticBezierTo(width * 0.5, height * 0.05, width * 0.75, height * 0.35)
+      ..quadraticBezierTo(width, height * 0.5, width * 0.9, height * 0.9)
+      ..close();
+    canvas.drawPath(rock, ui.Paint()..color = const ui.Color(0xFF7A6A55));
+    canvas.drawPath(
+      rock,
+      ui.Paint()
+        ..color = const ui.Color(0xFF3D2817)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
     );
   }
 }
