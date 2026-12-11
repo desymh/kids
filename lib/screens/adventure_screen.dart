@@ -87,7 +87,6 @@ class AdventureScreen extends StatefulWidget {
 class _AdventureScreenState extends State<AdventureScreen> {
   static const _pesanNyawaHabis =
       'Nyawamu habis (0 ❤️)! Yuk baca materi di Menu Belajar atau selesaikan Simulasi Praktik untuk menambah nyawa.';
-  static const _islandCompletionDelay = Duration(milliseconds: 2800);
   static const _pesanWaktuHabis =
       '⏰ Waktu Habis! Yuk coba lagi dan lebih sigap melompati rintangan serta menjawab kuis!';
 
@@ -222,36 +221,6 @@ void _handleCoinCollected() {
         await _walletReady;
         await _storage.setKoin(_koin);
       });
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          key: const ValueKey('adventure-obstacle-warning'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          backgroundColor: Colors.amber[50],
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Colors.amber[200]!),
-          ),
-          content: Row(
-            children: [
-              Icon(Icons.info_outline_rounded, color: Colors.amber[900]),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '-1 🪙 Koin! Hati-hati lompati batu!',
-                  style: TextStyle(
-                    color: Colors.brown[800],
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
     });
   }
 
@@ -520,13 +489,14 @@ void _handleCoinCollected() {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: 400,
+            maxWidth: 360,
             maxHeight: maxDialogHeight,
           ),
           child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -650,12 +620,17 @@ void _handleCoinCollected() {
                     children: [
                       Icon(Icons.emoji_events_rounded, color: Colors.amber[700], size: 28),
                       const SizedBox(width: 8),
-                      Text(
-                        'Kunci Gerbang Terpakai!',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.amber[800],
+                      Flexible(
+                        child: Text(
+                          'Kunci Gerbang Terpakai!',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.amber[800],
+                          ),
                         ),
                       ),
                     ],
@@ -696,13 +671,14 @@ void _handleCoinCollected() {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: 400,
+            maxWidth: 360,
             maxHeight: maxDialogHeight,
           ),
           child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -1003,16 +979,17 @@ void _handleCoinCollected() {
       await _saveAdventureProgress(result);
       if (!mounted) return;
       if (!result.passed) {
-        final message = result.completedAll
-            ? 'Ujian tidak lulus (${result.jumlahBenar}/9 benar). Minimal 3 benar untuk mendapatkan Kunci Gerbang. Silakan coba ujian Ustadz lagi!'
-            : _pesanNyawaHabis;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            key: const ValueKey('adventure-quiz-failed-notification'),
-            backgroundColor: Colors.red[700],
-            content: Text(message),
-          ),
-        );
+        if (result.completedAll) {
+          await _showQuizFailedDialog(result);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              key: const ValueKey('adventure-quiz-failed-notification'),
+              backgroundColor: Colors.red[700],
+              content: Text(_pesanNyawaHabis),
+            ),
+          );
+        }
         return;
       }
 
@@ -1028,84 +1005,146 @@ void _handleCoinCollected() {
     }
   }
 
-  Future<void> _showKeyObtainedDialog(AdventureQuizResult result) async {
-    final starsText = result.stars == 3
-        ? '3 Bintang + Piala Penghargaan!'
-        : '${result.stars} Bintang';
+  Future<void> _showQuizFailedDialog(AdventureQuizResult result) async {
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: 400,
+            maxWidth: 360,
             maxHeight: maxDialogHeight,
           ),
           child: SingleChildScrollView(
-            child: AlertDialog(
-              key: const ValueKey('adventure-key-obtained-dialog'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              backgroundColor: Colors.amber[50],
-              title: const Text(
-                '🔑 Kunci Gerbang Didapatkan!',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.amber),
-              ),
-              contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 8),
-                  // Open treasure chest with key visual
-                  _KeyObtainedChestVisual(
-                    stars: result.stars,
-                    isPerfect: result.perfect,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              key: const ValueKey('adventure-quiz-failed-notification'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Skor: ${result.jumlahBenar}/9 Benar',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFC62828),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Skor: ${result.jumlahBenar}/9 benar',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.amber),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    starsText,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.amber),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Selamat! Kamu lulus ujian Ustadz dan mendapatkan 🔑 Kunci Gerbang!\nSekarang melangkahlah ke Pintu Gerbang untuk membukanya.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, height: 1.4),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              actions: [
-                ElevatedButton.icon(
-                  key: const ValueKey('key-obtained-take-key'),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Minimal 3 benar untuk dapat kunci. Ayo coba lagi!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  key: const ValueKey('quiz-failed-retry'),
                   onPressed: () => Navigator.pop(dialogContext),
-                  icon: const Icon(Icons.key_rounded, color: Colors.white, size: 20),
-                  label: const Text(
-                    '🗝️ Ambil Kunci',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
-                  ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.amber[700],
+                    backgroundColor: const Color(0xFFFF9800),
                     foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 50),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    elevation: 4,
+                    shadowColor: const Color(0xFFE65100),
+                    minimumSize: const Size(double.infinity, 48),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(
+                          color: Color(0xFFE65100), width: 2.5),
                     ),
+                  ),
+                  child: const Text(
+                    'COBA LAGI',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showKeyObtainedDialog(AdventureQuizResult result) async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 360,
+            maxHeight: maxDialogHeight,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              key: const ValueKey('adventure-key-obtained-dialog'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '⭐' * (result.stars == 0 ? 1 : result.stars),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 28),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '🔑 Kunci Gerbang',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFEF6C00),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Skor: ${result.jumlahBenar}/9 Benar',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFEF6C00),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Kunci didapat! Ayo buka Pintu Gerbang!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  key: const ValueKey('key-obtained-take-key'),
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF43A047),
+                    foregroundColor: Colors.white,
                     elevation: 4,
-                    shadowColor: Colors.amber[900],
+                    shadowColor: const Color(0xFF2E7D32),
+                    minimumSize: const Size(double.infinity, 48),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(
+                          color: Color(0xFF2E7D32), width: 2.5),
+                    ),
+                  ),
+                  child: const Text(
+                    'AMBIL KUNCI',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ],
@@ -1168,13 +1207,14 @@ void _handleCoinCollected() {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: 400,
+            maxWidth: 360,
             maxHeight: maxDialogHeight,
           ),
           child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -1221,13 +1261,14 @@ void _handleCoinCollected() {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: 400,
+            maxWidth: 360,
             maxHeight: maxDialogHeight,
           ),
           child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: AlertDialog(
               key: const ValueKey('adventure-perfect-trophy-dialog'),
               shape: RoundedRectangleBorder(
@@ -1265,65 +1306,148 @@ void _handleCoinCollected() {
   }
 
   Future<void> _showCompletionAndContinue(AdventureQuizResult result) async {
-    final nextIslandId = ProgressionFSM.nextActiveIslandId(widget.pulauId);
-    final hasNextIsland = nextIslandId != null;
-    final nextDisplayIslandId = nextIslandId == null
-        ? null
-        : ProgressionFSM.displayIslandNumber(nextIslandId);
-    final badgeName = BankSoal.badgeName(widget.pulauId).replaceAll('\n', ' ');
-    final achievementMessage = result.perfect
-        ? 'Piala Penghargaan $badgeName terbuka.'
-        : '${result.stars} Bintang Pulau $_displayPulauId diperoleh.';
-    final nextIslandMessage = hasNextIsland
-        ? 'Gerbang terbuka! Masuk ke Pulau $nextDisplayIslandId...'
-        : 'Gerbang terbuka! Seluruh pulau telah diselesaikan.';
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      SnackBar(
-        key: const ValueKey('adventure-island-success-notification'),
-        duration: _islandCompletionDelay,
-        backgroundColor: Colors.green[800],
-        content: Row(
-          children: [
-            const Icon(Icons.emoji_events_rounded,
-                color: Colors.amber, size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Berhasil! Pulau $_displayPulauId selesai!',
-                    style: const TextStyle(fontWeight: FontWeight.w900),
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 360,
+            maxHeight: maxDialogHeight,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              key: const ValueKey('adventure-island-success-notification'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  '🏆⭐',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 34),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'PULAU SELESAI!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF2E7D32),
                   ),
-                  Text('$achievementMessage $nextIslandMessage'),
-                ],
-              ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Gerbang terbuka! Pulau berikutnya siap dijelajahi.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        key:
+                            const ValueKey('adventure-completion-map-button'),
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          Navigator.of(context).popUntil(
+                            (route) => route is! ModalRoute || route.opaque,
+                          );
+                          _game?.pauseEngine();
+                          if (mounted && Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop(true);
+                          } else if (mounted) {
+                            _returnToMap();
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF9800),
+                          foregroundColor: Colors.white,
+                          elevation: 4,
+                          shadowColor: const Color(0xFFE65100),
+                          minimumSize: const Size(double.infinity, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                                color: Color(0xFFE65100), width: 2.5),
+                          ),
+                        ),
+                        child: const Text(
+                          'PETA PULAU',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        key:
+                            const ValueKey('adventure-completion-next-button'),
+                        onPressed: () async {
+                          Navigator.of(dialogContext).pop();
+                          Navigator.of(context).popUntil(
+                            (route) => route is! ModalRoute || route.opaque,
+                          );
+                          _game?.pauseEngine();
+                          if (!mounted) return;
+                          if (widget.pulauId >= 6) {
+                            if (Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop(true);
+                            } else {
+                              _returnToMap();
+                            }
+                            return;
+                          }
+                          await Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) => AdventureScreen(
+                                pulauId: widget.pulauId + 1,
+                                namaPulau:
+                                    BankSoal.islandName(widget.pulauId + 1),
+                                obstaclesEnabled: widget.obstaclesEnabled,
+                              ),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF43A047),
+                          foregroundColor: Colors.white,
+                          elevation: 4,
+                          shadowColor: const Color(0xFF2E7D32),
+                          minimumSize: const Size(double.infinity, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                                color: Color(0xFF2E7D32), width: 2.5),
+                          ),
+                        ),
+                        child: const Text(
+                          'LANJUT',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
-
-    await Future<void>.delayed(_islandCompletionDelay);
-    if (!mounted) return;
-    messenger.hideCurrentSnackBar();
-    if (nextIslandId != null) {
-      await Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => AdventureScreen(
-            pulauId: nextIslandId,
-            namaPulau: BankSoal.islandName(nextIslandId),
-            obstaclesEnabled: widget.obstaclesEnabled,
-          ),
-        ),
-      );
-      return;
-    }
-    if (mounted) Navigator.pop(context);
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -1614,399 +1738,6 @@ class _HudStatCapsule extends StatelessWidget {
     );
   }
 }
-
-class _KeyObtainedChestVisual extends StatefulWidget {
-  final int stars;
-  final bool isPerfect;
-
-const _KeyObtainedChestVisual({
-    required this.stars,
-    required this.isPerfect,
-  });
-
-  @override
-  State<_KeyObtainedChestVisual> createState() => _KeyObtainedChestVisualState();
-}
-
-class _KeyObtainedChestVisualState extends State<_KeyObtainedChestVisual>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final glow = _controller.value;
-        return SizedBox(
-          height: 160,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            children: [
-              // Glow effect behind chest
-              Positioned(
-                bottom: 20,
-                child: Container(
-                  width: 120 + glow * 20,
-                  height: 120 + glow * 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        Colors.amber.withValues(alpha: 0.3 + glow * 0.2),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              // Chest body
-              CustomPaint(
-                size: const Size(140, 120),
-                painter: _OpenChestPainter(
-                  glow: glow,
-                  isPerfect: widget.isPerfect,
-                ),
-              ),
-              // Key floating above chest
-              Positioned(
-                bottom: 110,
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, child) {
-                    final floatOffset = math.sin(_controller.value * math.pi * 2) * 6;
-                    return Transform.translate(
-                      offset: Offset(0, floatOffset),
-                      child: CustomPaint(
-                        size: const Size(48, 48),
-                        painter: _GoldKeyPainter(
-                          glow: glow,
-                          rotation: math.sin(_controller.value * math.pi * 4) * 0.15,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              // Stars above
-              if (widget.stars > 0)
-                Positioned(
-                  top: 0,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: List.generate(3, (index) {
-                      final isFilled = index < widget.stars;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Icon(
-                          isFilled ? Icons.star_rounded : Icons.star_border_rounded,
-                          color: isFilled ? Colors.amber[700] : Colors.grey[400],
-                          size: 24,
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _OpenChestPainter extends CustomPainter {
-  final double glow;
-  final bool isPerfect;
-
-  _OpenChestPainter({required this.glow, required this.isPerfect});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final width = size.width;
-    final height = size.height;
-
-    // Chest base (bottom part)
-    final chestRect = Rect.fromLTWH(
-      width * 0.1,
-      height * 0.3,
-      width * 0.8,
-      height * 0.65,
-    );
-
-    // Shadow
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        chestRect.shift(const Offset(0, 4)),
-        Radius.circular(height * 0.05),
-      ),
-      Paint()..color = const Color(0x66000000),
-    );
-
-    // Chest body gradient
-    final chestGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: isPerfect
-          ? [
-              const Color(0xFFFFF3B0),
-              const Color(0xFFFFD700),
-              const Color(0xFFFFA500),
-            ]
-          : [
-              const Color(0xFFF5D76E),
-              const Color(0xFFD4A843),
-              const Color(0xFFB8860B),
-            ],
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(chestRect, Radius.circular(height * 0.05)),
-      Paint()..shader = chestGradient.createShader(chestRect),
-    );
-
-    // Chest border
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(chestRect, Radius.circular(height * 0.05)),
-      Paint()
-        ..color = const Color(0xFFB8860B)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-
-    // Metal bands
-    final bandPaint = Paint()
-      ..color = isPerfect ? const Color(0xFFFFD700) : const Color(0xFFC0C0C0)
-      ..strokeWidth = 3;
-
-    for (var i = 0; i < 3; i++) {
-      final x = chestRect.left + chestRect.width * (i + 1) / 4;
-      canvas.drawLine(
-        Offset(x, chestRect.top + height * 0.1),
-        Offset(x, chestRect.bottom - height * 0.05),
-        bandPaint,
-      );
-    }
-
-    // Horizontal band
-    canvas.drawLine(
-      Offset(chestRect.left + width * 0.05, chestRect.top + height * 0.15),
-      Offset(chestRect.right - width * 0.05, chestRect.top + height * 0.15),
-      bandPaint,
-    );
-
-    // Open lid
-    final lidRect = Rect.fromLTWH(
-      chestRect.left + width * 0.03,
-      chestRect.top - height * 0.2,
-      chestRect.width * 0.94,
-      height * 0.25,
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(lidRect, Radius.circular(height * 0.04)),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFFFFF3B0),
-            const Color(0xFFFFD700),
-          ],
-        ).createShader(lidRect),
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(lidRect, Radius.circular(height * 0.04)),
-      Paint()
-        ..color = const Color(0xFFB8860B)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-
-    // Glowing particles inside chest
-    for (var i = 0; i < 6; i++) {
-      final angle = (glow * math.pi * 2) + i * math.pi / 3;
-      final r = width * (0.15 + glow * 0.1);
-      final x = chestRect.center.dx + math.cos(angle) * r;
-      final y = chestRect.center.dy + math.sin(angle) * r * 0.6;
-      _drawSparkle(canvas, Offset(x, y), width * (0.03 + glow * 0.015), glow * math.pi * 4);
-    }
-
-    // Perfect badge glow
-    if (isPerfect) {
-      final badgeGlow = 0.5 + glow * 0.5;
-      canvas.drawCircle(
-        Offset(chestRect.center.dx, chestRect.top - height * 0.05),
-        width * (0.25 + glow * 0.05),
-        Paint()..color = const Color(0xFFFFD700).withValues(alpha: 0.3 * badgeGlow),
-      );
-    }
-  }
-
-  void _drawSparkle(Canvas canvas, Offset center, double radius, double rotation) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(rotation);
-    final path = Path();
-    for (var i = 0; i < 8; i++) {
-      final angle = -math.pi / 2 + i * math.pi / 4;
-      final r = i.isEven ? radius : radius * 0.25;
-      final point = Offset(math.cos(angle) * r, math.sin(angle) * r);
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFFFFFFFF));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
-
-class _GoldKeyPainter extends CustomPainter {
-  final double glow;
-  final double rotation;
-
-  _GoldKeyPainter({required this.glow, required this.rotation});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final keySize = size.width * 0.8;
-    final center = Offset(size.width / 2, size.height / 2);
-
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(rotation);
-
-    // Glow
-    canvas.drawCircle(
-      Offset.zero,
-      keySize * (0.6 + glow * 0.2),
-      Paint()..color = const Color(0xFFFFF3B0).withValues(alpha: 0.4 + glow * 0.3),
-    );
-
-    // Key body gradient
-    final keyPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFFFFFFF),
-          const Color(0xFFFFF3B0),
-          const Color(0xFFFFD700),
-          const Color(0xFFFFA500),
-        ],
-      ).createShader(Rect.fromCircle(center: Offset.zero, radius: keySize));
-
-    // Key bow (top circle)
-    canvas.drawCircle(
-      Offset(0, -keySize * 0.18),
-      keySize * 0.18,
-      keyPaint,
-    );
-    canvas.drawCircle(
-      Offset(0, -keySize * 0.18),
-      keySize * 0.18,
-      Paint()
-        ..color = const Color(0xFFB8860B)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-    // Key hole in bow
-    canvas.drawCircle(
-      Offset(0, -keySize * 0.18),
-      keySize * 0.06,
-      Paint()..color = const Color(0xFF8B5A2B),
-    );
-
-    // Key shaft
-    final shaftRect = Rect.fromLTWH(
-      -keySize * 0.05,
-      -keySize * 0.05,
-      keySize * 0.1,
-      keySize * 0.75,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(shaftRect, Radius.circular(keySize * 0.02)),
-      keyPaint,
-    );
-
-    // Key teeth
-    final tooth1 = Rect.fromLTWH(
-      keySize * 0.05,
-      keySize * 0.45,
-      keySize * 0.18,
-      keySize * 0.08,
-    );
-    final tooth2 = Rect.fromLTWH(
-      keySize * 0.05,
-      keySize * 0.58,
-      keySize * 0.12,
-      keySize * 0.08,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(tooth1, Radius.circular(keySize * 0.015)),
-      keyPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(tooth2, Radius.circular(keySize * 0.015)),
-      keyPaint,
-    );
-
-    // Sparkle on key
-    final sparkleGlow = 0.5 + glow * 0.5;
-    _drawSparkle(
-      canvas,
-      Offset(keySize * 0.08, -keySize * 0.12),
-      keySize * 0.05,
-      sparkleGlow * math.pi * 2,
-    );
-
-    canvas.restore();
-  }
-
-  void _drawSparkle(Canvas canvas, Offset center, double radius, double rotation) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(rotation);
-    final path = Path();
-    for (var i = 0; i < 8; i++) {
-      final angle = -math.pi / 2 + i * math.pi / 4;
-      final r = i.isEven ? radius : radius * 0.25;
-      final point = Offset(math.cos(angle) * r, math.sin(angle) * r);
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFFFFFFFF));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
-
 
 class _JumpControl extends StatelessWidget {
   final VoidCallback onPressed;

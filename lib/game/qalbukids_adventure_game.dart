@@ -5,7 +5,7 @@ import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flame/parallax.dart';
-import 'package:flutter/painting.dart' show Alignment, ImageRepeat;
+import 'package:flutter/painting.dart' show Alignment, ImageRepeat, TextStyle;
 
 import '../core/fsm/adventure_fsm.dart';
 
@@ -1015,6 +1015,11 @@ void _checkRockObstacleCollision() {
           .toDouble();
       _rockHitImmunityRemaining = rockHitImmunityDuration;
       _player.paint.color = const ui.Color.fromARGB(90, 255, 255, 255);
+      world.add(
+        _CoinLossTextComponent(
+          position: Vector2(_player.position.x, _player.position.y - 25),
+        ),
+      );
       _shakeRemaining = obstacleShakeDuration;
       onObstacleHit?.call();
       return;
@@ -1285,6 +1290,53 @@ Future<ui.Image> _createSeamlessSkyImage(ui.Image image) async {
   canvas.restore();
 
   return recorder.endRecording().toImage(image.width, image.height);
+}
+
+class _CoinLossTextComponent extends TextComponent<TextPaint> {
+  static const double _lifeSeconds = 0.8;
+  static const double _risePixels = 45;
+  double _elapsed = 0;
+
+  _CoinLossTextComponent({required super.position})
+      : super(
+          text: '-1 🪙',
+          anchor: Anchor.center,
+          priority: 60,
+          textRenderer: TextPaint(style: _textStyle(1)),
+        );
+
+  static TextStyle _textStyle(double alpha) {
+    final fill = const ui.Color(0xFFFF5722).withValues(alpha: alpha);
+    final edge = ui.Color(0xFF000000).withValues(alpha: alpha);
+    return TextStyle(
+      color: fill,
+      fontSize: 22,
+      fontWeight: ui.FontWeight.w900,
+      shadows: [
+        ui.Shadow(color: edge, offset: const ui.Offset(2, 0)),
+        ui.Shadow(color: edge, offset: const ui.Offset(-2, 0)),
+        ui.Shadow(color: edge, offset: const ui.Offset(0, 2)),
+        ui.Shadow(color: edge, offset: const ui.Offset(0, -2)),
+        ui.Shadow(color: edge, offset: const ui.Offset(2, 2)),
+        ui.Shadow(color: edge, offset: const ui.Offset(-2, -2)),
+        ui.Shadow(color: edge, offset: const ui.Offset(2, -2)),
+        ui.Shadow(color: edge, offset: const ui.Offset(-2, 2)),
+      ],
+    );
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _elapsed += dt;
+    position.y -= _risePixels * dt / _lifeSeconds;
+    final progress = (_elapsed / _lifeSeconds).clamp(0.0, 1.0);
+    if (progress >= 1) {
+      removeFromParent();
+      return;
+    }
+    textRenderer = TextPaint(style: _textStyle(1 - progress));
+  }
 }
 
 class AdventurePlayer extends SpriteAnimationComponent {
