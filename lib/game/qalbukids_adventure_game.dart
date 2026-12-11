@@ -24,7 +24,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double guardianHeightRatio = 0.44;
   static const double gateHeightRatio = 0.64;
   static const double playerStartX = 130;
-  static const double gateX = worldWidth - 600;
+  static const double gateX = worldWidth - 240;
   static const double gateGroundOffset = 4;
   static const double actorGroundOffset = 0;
   static const double guardianCollisionDistance = 60;
@@ -173,9 +173,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   final void Function()? onEnergyCollected;
   final void Function(int posIndex)? onPosTriggered;
   final void Function(int posIndex)? onPosTouched;
-  final void Function()? onGuardianReminder; // Called when touching guardian with hasKey
   final void Function()? onGateLocked; // Called when touching gate without key
-  final void Function()? onGuardianTouched; // Called when touching guardian in locked state (triggers quiz)
   final bool obstaclesEnabled;
   final List<List<Map<String, dynamic>>> treasureQuestionGroups;
   final AdventureFSM fsm = AdventureFSM();
@@ -187,8 +185,8 @@ class QalbuKidsAdventureGame extends FlameGame {
   bool _moveLeft = false;
   bool _moveRight = false;
   bool _loaded = false;
-  bool _wasTouchingGuardian = false;
   bool _wasTouchingGate = false;
+  bool _wasTouchingGateTreasureChest = false;
   bool _paused = false;
   double _walkClock = 0;
   double _cameraX = 0;
@@ -214,12 +212,10 @@ class QalbuKidsAdventureGame extends FlameGame {
   late Sprite _roadSprite;
   late double _playerAspectRatio;
   late double _gateAspectRatio;
-  late double _guardianAspectRatio;
   late double _playerFeetOffsetBottom;
   late int energy = 5;
   late AdventurePlayer _player;
   late AdventureGate _gate;
-  late AdventureGuardian _guardian;
   final List<AdventureBackgroundTile> _backgroundTiles = [];
   final List<CoinComponent> _coins = [];
   final List<TreasureChestComponent> _treasureChests = [];
@@ -245,16 +241,14 @@ class QalbuKidsAdventureGame extends FlameGame {
     this.onEnergyCollected,
     this.onPosTriggered,
     this.onPosTouched,
-    this.onGuardianReminder,
     this.onGateLocked,
-    this.onGuardianTouched,
     this.obstaclesEnabled = true,
     this.treasureQuestionGroups = const [],
   }) : super(camera: CameraComponent());
 
   AdventurePlayer get player => _player;
   AdventureGate get gate => _gate;
-  AdventureGuardian get guardian => _guardian;
+  PositionComponent get guardian => _gateTreasureChest!;
   ParallaxComponent get skyParallax => _skyParallax;
   AdventureBackdropWash get backdropWash => _backdropWash;
   Iterable<AdventureBackgroundTile> get backgroundTiles => _backgroundTiles;
@@ -386,7 +380,7 @@ class QalbuKidsAdventureGame extends FlameGame {
     _playerFeetOffsetBottom = feetOffsetBottom;
 
     // Load gate sprites with fallback
-    ui.Image closedGate, openGate, guardianImg;
+    ui.Image closedGate, openGate;
     try {
       closedGate = await Flame.images.load('gerbang_tertutup.png');
     } catch (_) {
@@ -396,11 +390,6 @@ class QalbuKidsAdventureGame extends FlameGame {
       openGate = await Flame.images.load('gerbang_terbuka.png');
     } catch (_) {
       openGate = await Flame.images.load('gerbang_terbuka.png');
-    }
-    try {
-      guardianImg = await Flame.images.load('ustadz_penjaga.png');
-    } catch (_) {
-      guardianImg = await Flame.images.load('ustadz_penjaga.png');
     }
 
     // Load road with fallback
@@ -431,7 +420,6 @@ class QalbuKidsAdventureGame extends FlameGame {
       ),
     );
     _gateAspectRatio = gateContentWidth / gateContentHeight;
-    _guardianAspectRatio = guardianContentWidth / guardianContentHeight;
 
     // Calculate player aspect ratio from actual spritesheet content
     final frameWidth = playerSheet.width / frameCount;
@@ -491,29 +479,15 @@ class QalbuKidsAdventureGame extends FlameGame {
       defaultPlayerHeight * _playerAspectRatio,
       defaultPlayerHeight,
     );
-    _guardian = AdventureGuardian(
-      sprite: _croppedSprite(
-        guardianImg,
-        const ui.Rect.fromLTWH(
-          guardianContentLeft,
-          guardianContentTop,
-          guardianContentWidth,
-          guardianContentHeight,
-        ),
-      ),
-      // Position guardian to the left of the gate so player touches guardian first
-      position: Vector2(gateX - guardianGateOffset, surfaceY),
-    );
 
     world.add(_gate);
-    world.add(_guardian);
     world.add(_player);
     _player.add(_PlayerEnergyBadge());
 
-    // Gate treasure chest (near guardian)
+    // Peti Harta Karun sebelum Pintu Gerbang
     _gateTreasureChest = GateTreasureChestComponent(
       gateState: fsm.gateState,
-      position: Vector2(gateX - guardianGateOffset, surfaceY),
+      position: Vector2(worldWidth - 520, surfaceY),
       size: Vector2.all(1),
     );
     world.add(_gateTreasureChest!);
@@ -661,7 +635,6 @@ class QalbuKidsAdventureGame extends FlameGame {
     _standingPlatform = null;
     _player.paint.color = const ui.Color.fromARGB(255, 255, 255, 255);
     _skyParallax.parallax?.baseVelocity.setValues(0, 0);
-    _wasTouchingGuardian = false;
     _updateCamera(0, true);
   }
 
@@ -764,20 +737,28 @@ class QalbuKidsAdventureGame extends FlameGame {
     _checkMovingPatrolCollision();
     _checkPosCheckpointBlocking();
 
-    final touchesGuardian = _touchesGuardian();
-    if (!touchesGuardian) _wasTouchingGuardian = false;
+    final touchesChest = _gateTreasureChest != null && _touchesGateTreasureChest();
+    if (!touchesChest) _wasTouchingGateTreasureChest = false;
     if (fsm.gateState == GateState.locked &&
-        touchesGuardian &&
-        !_wasTouchingGuardian) {
-      _wasTouchingGuardian = true;
-      stopMoving();
-      onGuardianTouched?.call();
+        touchesChest &&
+        !_wasTouchingGateTreasureChest) {
+      _wasTouchingGateTreasureChest = true;
+      onGateLocked?.call();
     } else if (fsm.gateState == GateState.hasKey &&
-        touchesGuardian &&
-        !_wasTouchingGuardian) {
-      _wasTouchingGuardian = true;
-      onGuardianReminder?.call();
+        touchesChest &&
+        !_wasTouchingGateTreasureChest) {
+      _wasTouchingGateTreasureChest = true;
+      stopMoving();
+      if (fsm.beginGatePuzzle()) {
+        _player.setMovementState(PlayerState.interact);
+        onGateTriggered();
+      }
+    } else if (fsm.gateState == GateState.hasKey &&
+        touchesChest &&
+        _wasTouchingGateTreasureChest) {
+      // reminder already; no-op
     }
+
 
     final touchesGate = _touchesGate();
     if (!touchesGate) _wasTouchingGate = false;
@@ -786,15 +767,6 @@ class QalbuKidsAdventureGame extends FlameGame {
         !_wasTouchingGate) {
       _wasTouchingGate = true;
       onGateLocked?.call();
-    } else if (fsm.gateState == GateState.hasKey &&
-        touchesGate &&
-        !_wasTouchingGate) {
-      _wasTouchingGate = true;
-      stopMoving();
-      if (fsm.beginGatePuzzle()) {
-        _player.setMovementState(PlayerState.interact);
-        onGateTriggered();
-      }
     }
 
     if (fsm.gateState == GateState.unlocked) {
@@ -1023,8 +995,7 @@ class QalbuKidsAdventureGame extends FlameGame {
 
     final random = math.Random();
     final minX = playerStartX + obstacleStartClearance;
-    final maxX =
-        _guardian.position.x - _guardian.size.x / 2 - obstacleGuardianClearance;
+     final maxX = (_gateTreasureChest?.position.x ?? (worldWidth - 240)) - obstacleGuardianClearance;
     if (maxX <= minX) return;
 
     final blockedIntervals = <({double start, double end})>[];
@@ -1437,22 +1408,12 @@ void _checkRockObstacleCollision() {
       aspectRatio: _gateAspectRatio,
     );
 
-    _guardian.resizeToHeight(
-      screenHeight * guardianHeightRatio,
-      aspectRatio: _guardianAspectRatio,
-    );
-    // Position guardian to the left of the gate so player touches guardian first
-    _guardian.position.setValues(
-      gateX - guardianGateOffset,
-      surfaceY,
-    );
-
-    // Layout gate treasure chest (near guardian)
+    // Layout Peti Harta Karun
     if (_gateTreasureChest != null) {
       final chestHeight = (screenHeight * 0.18).clamp(70.0, 110.0).toDouble();
       _gateTreasureChest!.size.setValues(chestHeight * 0.85, chestHeight);
       _gateTreasureChest!.position.setValues(
-        gateX - guardianGateOffset,
+        worldWidth - 520,
         surfaceY,
       );
     }
@@ -1518,19 +1479,15 @@ void _checkRockObstacleCollision() {
     camera.viewfinder.position = Vector2(_cameraX + shakeX, shakeY);
   }
 
-  bool _touchesGuardian() {
-    // Check X collision: player approaching from left
-    final xCollision = _player.position.x >=
-        _guardian.position.x - guardianCollisionDistance;
-    // Check Y alignment: player should be on ground (within reasonable tolerance)
-    final groundLevel = surfaceY + _playerFeetOffsetBottom;
-    final yAligned = (_player.position.y - groundLevel).abs() < 20;
-    return xCollision && yAligned && isOnGround;
-  }
-
   bool _touchesGate() {
     return _player.position.x >=
         _gate.position.x - _gate.size.x * 0.5 - guardianCollisionDistance;
+  }
+
+  bool _touchesGateTreasureChest() {
+    if (_gateTreasureChest == null) return false;
+    return _player.position.x >=
+        _gateTreasureChest!.position.x - _gateTreasureChest!.size.x * 0.5 - guardianCollisionDistance;
   }
 }
 

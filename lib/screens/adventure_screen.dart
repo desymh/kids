@@ -181,9 +181,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
         pulauId: widget.pulauId,
         selectedAvatar: _avatar,
         onGateTriggered: _handleGateTriggered,
-        onGuardianReminder: _showGuardianReminder,
         onGateLocked: _showGateLockedMessage,
-        onGuardianTouched: _handleGuardianTouched,
         onTreasureChestTriggered: _handleTreasureChestTriggered,
         onObstacleHit: _handleObstacleHit,
         onEnergyCollected: _handleEnergyCollected,
@@ -985,16 +983,6 @@ void _handleCoinCollected() {
     });
   }
 
-  void _handleGuardianTouched() {
-    if (_returningToMap || _pauseDialogOpen) return;
-    final gateState = _game!.fsm.gateState;
-    if (gateState == GateState.hasKey || gateState == GateState.gatePuzzle) {
-      _showGuardianReminder();
-    } else if (gateState == GateState.locked) {
-      _showGateLockedMessage();
-    }
-  }
-
   void _handlePosTriggered(int posIndex) {
     if (!mounted ||
         _showingQuiz ||
@@ -1010,19 +998,6 @@ void _handleCoinCollected() {
         mode: AdventureQuizMode.treasureChest,
         questions: _posQuestionGroups[posIndex - 1],
         posIndex: posIndex,
-      ),
-    );
-  }
-
-  void _showGuardianReminder() {
-    if (_showingQuiz || _returningToMap || _pauseDialogOpen) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        key: const ValueKey('guardian-reminder'),
-        backgroundColor: Colors.teal[700],
-        content: const Text(
-            'Kamu sudah punya Kunci Gerbang! Lanjutkan ke Pintu Gerbang di depan untuk membukanya.'),
-        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -1719,8 +1694,8 @@ void _handleCoinCollected() {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Ayo selesaikan tantangan Susun Urutan Rukun di ujung pulau untuk mendapatkan Kunci Gerbang!',
+                Text(
+                  'Selamat! Raih $stars Bintang! Ayo buka Peti Harta Karun di depan!',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.35),
                 ),
@@ -1770,18 +1745,28 @@ void _handleCoinCollected() {
                   style: TextStyle(fontSize: 34),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'Skor: $totalBenar/18. Butuh minimal 6 benar (1 Bintang) untuk membuka tantangan kunci!',
+                const Text(
+                  'UPSS, GAGAL!',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
+                  style: TextStyle(
+                    fontSize: 20,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFFC62828),
                   ),
                 ),
                 const SizedBox(height: 6),
+                Text(
+                  'Skor: $totalBenar / 18',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF4E342E),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 const Text(
-                  'Yuk coba lagi agar meraih setidaknya 1 Bintang dan membuka tantangan kunci gerbang.',
+                  'Minimal 6 jawaban benar (1 Bintang) untuk membuka Peti Harta Karun!',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.35),
                 ),

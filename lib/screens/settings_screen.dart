@@ -14,6 +14,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String _avatar = 'zaid';
   final TextEditingController _namaController = TextEditingController();
+  String _savedName = '';
+  bool _hasNameChanged = false;
   bool _musikLatar = true;
   bool _efekSuara = true;
   bool _isLoading = true;
@@ -39,6 +41,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _avatar = avatar;
       _namaController.text = nama;
+      _savedName = nama;
+      _hasNameChanged = false;
       _musikLatar = musik;
       _efekSuara = efek;
       _isLoading = false;
@@ -46,12 +50,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _simpanProfil() async {
+    if (!_hasNameChanged) return;
     await _storage.setAvatar(_avatar);
     await _storage.setNama(_namaController.text.trim());
     await _storage.setRegistered(_namaController.text.trim().isNotEmpty);
     if (!mounted) return;
+    setState(() {
+      _savedName = _namaController.text.trim();
+      _hasNameChanged = false;
+    });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profil tersimpan!')),
+      const SnackBar(content: Text('Nama tersimpan!')),
     );
   }
 
@@ -267,19 +276,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required Color color,
     required Color borderColor,
     required VoidCallback onPressed,
+    bool enabled = true,
   }) {
     return ElevatedButton(
-      onPressed: onPressed,
+      onPressed: enabled ? onPressed : null,
       style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        elevation: 6,
-        shadowColor: color.withValues(alpha: 0.4),
+        backgroundColor: enabled ? color : Colors.grey.shade400,
+        foregroundColor: enabled ? Colors.white : Colors.grey.shade700,
+        elevation: enabled ? 6 : 0,
+        shadowColor: enabled ? color.withValues(alpha: 0.4) : Colors.transparent,
         minimumSize: const Size(double.infinity, 48),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: borderColor, width: 2.5),
+          side: BorderSide(
+              color: enabled ? borderColor : Colors.grey.shade500, width: 2.5),
         ),
       ),
       child: Text(
@@ -400,9 +411,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       color: const Color(0xFF5D3A1A),
                                       width: 1.5),
                                 ),
-                                child: TextField(
-                                  controller: _namaController,
-                                  decoration: const InputDecoration(
+                                  child: TextField(
+                                    controller: _namaController,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _hasNameChanged =
+                                            value.trim().isNotEmpty &&
+                                            value.trim() != _savedName;
+                                      });
+                                    },
+                                    decoration: const InputDecoration(
                                     hintText: 'Nama Panggilan',
                                     border: InputBorder.none,
                                     contentPadding: EdgeInsets.all(14),
@@ -424,6 +442,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 color: const Color(0xFF4CAF50),
                                 borderColor: const Color(0xFF2E7D32),
                                 onPressed: _simpanProfil,
+                                enabled: _hasNameChanged,
                               ),
                             ],
                           ),
