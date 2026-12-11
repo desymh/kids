@@ -5,12 +5,13 @@ import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flame/parallax.dart';
-import 'package:flutter/painting.dart' show Alignment, ImageRepeat, TextStyle;
+import 'package:flutter/painting.dart'
+    show Alignment, ImageRepeat, TextPainter, TextSpan, TextStyle;
 
 import '../core/fsm/adventure_fsm.dart';
 
 class QalbuKidsAdventureGame extends FlameGame {
-  static const double worldWidth = 6400;
+  static const double worldWidth = 18500;
   static const double playerSpeed = 190;
   static const double cameraFocusRatio = 0.25;
   static const double cameraDamping = 12;
@@ -23,7 +24,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double guardianHeightRatio = 0.44;
   static const double gateHeightRatio = 0.64;
   static const double playerStartX = 130;
-  static const double gateX = worldWidth - 220;
+  static const double gateX = worldWidth - 600;
   static const double gateGroundOffset = 4;
   static const double actorGroundOffset = 0;
   static const double guardianCollisionDistance = 60;
@@ -37,16 +38,35 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double walkStepTime = 0.18;
   static const double walkBobFrequency = 10;
   static const double walkBobAmplitudeRatio = 0.006;
-  static const double jumpVelocity = -736.0;
+  static const double jumpVelocity = -560.0;
+  static const int maxJumps = 2;
+  static const double floatingPlatformHeight = 140;
+  static const double platformCoinHeight = 165;
+  static const List<double> floatingPlatformPositions = [
+    1350,
+    3900,
+    6550,
+    9200,
+    11850,
+    14500,
+    16850,
+  ];
   static const double treasureChestMinSpacing = 380;
   static const List<double> treasureChestSlots = [
-    420,
-    1180,
-    1940,
-    2700,
-    3460,
-    4220,
-    4980,
+    2600,
+    5250,
+    7900,
+    10550,
+    13200,
+    15850,
+  ];
+  static const List<double> posCheckpointPositions = [
+    2600,
+    5250,
+    7900,
+    10550,
+    13200,
+    15850,
   ];
   static const double floatingChestHeightRatio = 0.30;
   static const double lowCoinHeightRatio = 0.14;
@@ -62,18 +82,38 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double rockWidth = 72;
   static const double rockHeight = 60;
   static const double rockGroundSink = 12;
-  static const int rockCount = 7;
+  static const int rockCount = 13;
   static const double rockChestSpacing = 320;
   static const double rockMinSpacing = 380;
   static const double rockArcCoinPeakHeight = 135;
   static const double rockArcCoinSideHeight = 118;
-  static const double rockHitImmunityDuration = 0.6;
-  static const double rockHitboxHorizontalMargin = 12;
-  static const double rockHitboxMaxHeight = 32;
-  static const double playerRockHitboxHorizontalMargin = 18;
+  static const double rockHitImmunityDuration = 0.8;
+  static const double movingPatrolRange = 240;
+  static const double movingPatrolSpeed = 110;
+  static const List<double> movingPatrolPositions = [
+    2015,
+    4569,
+    7123,
+    9677,
+    12231,
+    14785,
+  ];
+  static const List<double> energyPickupPositions = [
+    1194,
+    3376,
+    5226,
+    7076,
+    8926,
+    10776,
+    17133,
+  ];
+  static const double energyPickupHeight = 70;
+  static const double rockHitboxHorizontalMargin = 14;
+  static const double rockHitboxMaxHeight = 28;
+  static const double playerRockHitboxHorizontalMargin = 20;
   static const double layoutStartX = 420;
-  static const double layoutEndX = 5650;
-  static const double layoutStep = 380;
+  static const double layoutEndX = worldWidth - 650;
+  static const double layoutStep = 1850;
   static const double obstacleJumpGraceDuration = 0.12;
   static const double obstacleShakeDuration = 0.34;
   static const double obstacleShakeAmplitude = 4.5;
@@ -130,6 +170,9 @@ class QalbuKidsAdventureGame extends FlameGame {
   final void Function()? onCoinCollected;
   final void Function(TreasureChestComponent chest)? onTreasureChestTriggered;
   final void Function()? onObstacleHit;
+  final void Function()? onEnergyCollected;
+  final void Function(int posIndex)? onPosTriggered;
+  final void Function(int posIndex)? onPosTouched;
   final void Function()? onGuardianReminder; // Called when touching guardian with hasKey
   final void Function()? onGateLocked; // Called when touching gate without key
   final void Function()? onGuardianTouched; // Called when touching guardian in locked state (triggers quiz)
@@ -154,6 +197,12 @@ class QalbuKidsAdventureGame extends FlameGame {
   TreasureChestComponent? _activeTreasureChest;
   final List<ObstacleComponent> _obstacles = [];
   final List<_ObstacleRockComponent> _rockObstacles = [];
+  final List<_MovingPatrolObstacleComponent> _movingPatrolObstacles = [];
+  final List<_EnergyPickupComponent> _energyPickups = [];
+  final List<_FloatingPlatformComponent> _floatingPlatforms = [];
+  final List<_PosCheckpointComponent> _posCheckpoints = [];
+  int _jumpCount = 0;
+  _FloatingPlatformComponent? _standingPlatform;
   double _jumpGraceRemaining = 0;
   double _shakeRemaining = 0;
   double _rockHitImmunityRemaining = 0;
@@ -177,6 +226,12 @@ class QalbuKidsAdventureGame extends FlameGame {
   FloatingKeyIconComponent? _floatingKeyIcon;
 
   List<({double x, double? arcHeight})> _coinPlan = [];
+  late final ({
+    List<double> posXs,
+    List<double> rockXs,
+    List<double> energyXs,
+    List<double> patrolXs
+  }) _levelLayout;
 
   QalbuKidsAdventureGame({
     this.pulauId = 1,
@@ -186,6 +241,9 @@ class QalbuKidsAdventureGame extends FlameGame {
     this.onCoinCollected,
     this.onTreasureChestTriggered,
     this.onObstacleHit,
+    this.onEnergyCollected,
+    this.onPosTriggered,
+    this.onPosTouched,
     this.onGuardianReminder,
     this.onGateLocked,
     this.onGuardianTouched,
@@ -205,6 +263,12 @@ class QalbuKidsAdventureGame extends FlameGame {
   FloatingKeyIconComponent? get floatingKeyIcon => _floatingKeyIcon;
   Iterable<ObstacleComponent> get obstacles => _obstacles;
   Iterable<PositionComponent> get rockObstacles => _rockObstacles;
+  Iterable<PositionComponent> get movingPatrolObstacles =>
+      _movingPatrolObstacles;
+  Iterable<PositionComponent> get energyPickups => _energyPickups;
+  Iterable<PositionComponent> get floatingPlatforms => _floatingPlatforms;
+  int get jumpCount => _jumpCount;
+  Iterable<PositionComponent> get posCheckpoints => _posCheckpoints;
   TreasureChestComponent? get activeTreasureChest => _activeTreasureChest;
   bool get isShaking => _shakeRemaining > 0;
   bool get isRockHitImmune => _rockHitImmunityRemaining > 0;
@@ -253,6 +317,7 @@ class QalbuKidsAdventureGame extends FlameGame {
 
   @override
   Future<void> onLoad() async {
+    _levelLayout = _generateLayout(math.Random());
     await super.onLoad();
 
     // Load sky with fallback
@@ -464,11 +529,14 @@ class QalbuKidsAdventureGame extends FlameGame {
 
     camera.viewfinder.anchor = Anchor.topLeft;
     _layoutScene();
-    _spawnTreasureChests();
+    _spawnPosCheckpoints();
     _layoutTreasureChests();
     _spawnObstacles();
     _layoutObstacles();
     _spawnRockObstacles();
+    _spawnMovingPatrolObstacles();
+    _spawnEnergyPickups();
+    _spawnFloatingPlatforms();
     _loaded = true;
   }
 
@@ -514,21 +582,21 @@ class QalbuKidsAdventureGame extends FlameGame {
   }
 
   void jump() {
-    if (!_loaded ||
-        _paused ||
-        !isOnGround ||
-        _activeTreasureChest != null ||
-        fsm.playerState == PlayerState.interact) {
+    if (_paused || !fsm.canMove || _jumpCount >= maxJumps) {
       return;
     }
-    velocityY = jumpVelocity;
+    velocityY = _jumpCount == 0 ? -560 : -500;
+    _jumpCount++;
     isOnGround = false;
+    _standingPlatform = null;
     _jumpGraceRemaining = obstacleJumpGraceDuration;
   }
 
   void _landPlayer() {
     velocityY = 0;
     isOnGround = true;
+    _jumpCount = 0;
+    _standingPlatform = null;
     _jumpGraceRemaining = 0;
     _player.groundY = surfaceY + _playerFeetOffsetBottom;
     _player.position.y = surfaceY + _playerFeetOffsetBottom;
@@ -583,10 +651,12 @@ class QalbuKidsAdventureGame extends FlameGame {
     _parallaxVelocityX = 0;
     _shakeRemaining = 0;
     _rockHitImmunityRemaining = 0;
+    _jumpCount = 0;
+    _standingPlatform = null;
     _player.paint.color = const ui.Color.fromARGB(255, 255, 255, 255);
     _skyParallax.parallax?.baseVelocity.setValues(0, 0);
     _wasTouchingGuardian = false;
-    _updateCamera();
+    _updateCamera(0, true);
   }
 
   void cancelQuiz() {
@@ -680,10 +750,13 @@ class QalbuKidsAdventureGame extends FlameGame {
       _gateTreasureChest!.gateState = fsm.gateState;
     }
     _collectTouchedCoins();
+    _collectEnergyPickups();
     _triggerTouchedTreasureChest();
     if (_activeTreasureChest != null) return;
     if (_checkObstacleCollision()) return;
     _checkRockObstacleCollision();
+    _checkMovingPatrolCollision();
+    _checkPosCheckpointBlocking();
 
     final touchesGuardian = _touchesGuardian();
     if (!touchesGuardian) _wasTouchingGuardian = false;
@@ -692,10 +765,7 @@ class QalbuKidsAdventureGame extends FlameGame {
         !_wasTouchingGuardian) {
       _wasTouchingGuardian = true;
       stopMoving();
-      if (fsm.beginUstadzQuiz()) {
-        _player.setMovementState(PlayerState.interact);
-        onGuardianTouched?.call(); // Use dedicated callback for guardian quiz
-      }
+      onGuardianTouched?.call();
     } else if (fsm.gateState == GateState.hasKey &&
         touchesGuardian &&
         !_wasTouchingGuardian) {
@@ -727,27 +797,72 @@ class QalbuKidsAdventureGame extends FlameGame {
   }
 
   void _updateJumpPhysics(double dt) {
-    if (isOnGround) {
-      _player.position.y = surfaceY + _playerFeetOffsetBottom;
+    if (isOnGround && velocityY >= 0) {
+      if (_standingPlatform != null) {
+        final platform = _standingPlatform!;
+        final halfBody = _playerBodyBounds().width / 2;
+        final left =
+            platform.position.x - platform.size.x / 2 - halfBody;
+        final right =
+            platform.position.x + platform.size.x / 2 + halfBody;
+        if (_player.position.x < left || _player.position.x > right) {
+          _standingPlatform = null;
+          isOnGround = false;
+          velocityY = 0;
+          return;
+        }
+        _player.position.y =
+            platform.position.y + _playerFeetOffsetBottom;
+      } else {
+        _player.position.y = surfaceY + _playerFeetOffsetBottom;
+      }
       velocityY = 0;
       return;
     }
 
+    final previousY = _player.position.y;
     velocityY += gravity * dt;
     _player.position.y += velocityY * dt;
-    final groundLevel = surfaceY + _playerFeetOffsetBottom;
-    if (_player.position.y >= groundLevel) {
-      _player.position.y = groundLevel;
-      velocityY = 0;
-      isOnGround = true;
-      _jumpGraceRemaining = 0;
-      _player.setWalkBob(0);
+    if (velocityY >= 0) {
+      for (final platform in _floatingPlatforms) {
+        final topY = platform.position.y + _playerFeetOffsetBottom;
+        final halfBody = _playerBodyBounds().width / 2;
+        final withinX = _player.position.x >=
+                platform.position.x - platform.size.x / 2 - halfBody &&
+            _player.position.x <=
+                platform.position.x + platform.size.x / 2 + halfBody;
+        if (withinX &&
+            previousY <= topY &&
+            _player.position.y >= topY) {
+          _landOnPlatform(platform);
+          return;
+        }
+      }
     }
+    final groundLevel = surfaceY + _playerFeetOffsetBottom;
+    if (velocityY >= 0 && _player.position.y >= groundLevel) {
+      _landPlayer();
+    }
+  }
+
+  void _landOnPlatform(_FloatingPlatformComponent platform) {
+    _player.position.y = platform.position.y + _playerFeetOffsetBottom;
+    velocityY = 0;
+    isOnGround = true;
+    _standingPlatform = platform;
+    _jumpCount = 0;
+    _jumpGraceRemaining = 0;
+    _player.setWalkBob(0);
   }
 
   void _spawnCoins() {
     final plan = _layoutPlan();
-    final objects = [...plan.chestXs, ...plan.rockXs]..sort();
+    final objects = [
+      ...plan.posXs,
+      ...plan.rockXs,
+      ...plan.energyXs,
+      ...plan.patrolXs,
+    ]..sort();
     final defs = <({double x, double? arcHeight})>[];
     for (var i = 0; i + 1 < objects.length; i++) {
       final mid = (objects[i] + objects[i + 1]) / 2;
@@ -759,6 +874,11 @@ class QalbuKidsAdventureGame extends FlameGame {
       defs.add((x: rockX - 55, arcHeight: rockArcCoinSideHeight));
       defs.add((x: rockX, arcHeight: rockArcCoinPeakHeight));
       defs.add((x: rockX + 55, arcHeight: rockArcCoinSideHeight));
+    }
+    for (final platformX in floatingPlatformPositions) {
+      for (final offset in [-30.0, 0.0, 30.0]) {
+        defs.add((x: platformX + offset, arcHeight: platformCoinHeight));
+      }
     }
     _coinPlan = defs;
 
@@ -797,54 +917,88 @@ class QalbuKidsAdventureGame extends FlameGame {
     }
   }
 
-  ({List<double> chestXs, List<double> rockXs}) _layoutPlan() {
-    final slotXs = <double>[];
-    for (var x = layoutStartX; x <= layoutEndX; x += layoutStep) {
-      slotXs.add(x);
-    }
-    final chestSlotXs = <double>[
-      for (var i = 0; i < slotXs.length; i += 2) slotXs[i],
-    ];
-    final rockXs = <double>[
-      for (var i = 1; i < slotXs.length; i += 2) slotXs[i],
-    ];
+  ({List<double> posXs, List<double> rockXs, List<double> energyXs, List<double> patrolXs})
+      _layoutPlan() => _levelLayout;
 
-    final chestCount = treasureQuestionGroups.length;
-    final chestXs = <double>[];
-    if (chestCount == 1) {
-      chestXs.add(chestSlotXs.first);
-    } else if (chestCount > 1) {
-      for (var i = 0; i < chestCount; i++) {
-        final slotIndex =
-            (i * (chestSlotXs.length - 1) / (chestCount - 1)).round();
-        final clampedIndex =
-            slotIndex.clamp(0, chestSlotXs.length - 1).toInt();
-        var x = chestSlotXs[clampedIndex];
-        if (chestXs.isNotEmpty && x <= chestXs.last) {
-          x = chestXs.last + layoutStep * 2;
+  ({
+    List<double> posXs,
+    List<double> rockXs,
+    List<double> energyXs,
+    List<double> patrolXs
+  }) _generateLayout(math.Random rng) {
+    const posXs = posCheckpointPositions;
+    final rockXs = <double>[];
+    final energyXs = <double>[];
+    final patrolXs = <double>[];
+    final boundaries = <double>[playerStartX, ...posXs, gateX];
+    for (var s = 0; s + 1 < boundaries.length; s++) {
+      final from = boundaries[s] + 380;
+      final to = boundaries[s + 1] - 380;
+      if (to <= from) continue;
+      final isLastSegment = s == boundaries.length - 2;
+      final anchors = isLastSegment ? [0.3, 0.7] : [0.16, 0.4, 0.64, 0.88];
+      final placed = <double>[];
+      for (final fraction in anchors) {
+        final center = from + (to - from) * fraction;
+        final jitter = (rng.nextDouble() * 2 - 1) * (to - from) * 0.06;
+        var x = (center + jitter).clamp(from, to).toDouble();
+        for (final other in placed) {
+          if ((x - other).abs() < 320) {
+            x = other + 320;
+            if (x > to) x = other - 320;
+          }
         }
-        chestXs.add(x);
+        placed.add(x);
       }
+      placed.sort();
+      if (placed.isNotEmpty) rockXs.add(placed[0]);
+      if (placed.length > 1) energyXs.add(placed[1]);
+      if (placed.length > 2) rockXs.add(placed[2]);
+      if (placed.length > 3) patrolXs.add(placed[3]);
     }
-    return (chestXs: chestXs, rockXs: rockXs);
+    rockXs.sort();
+    energyXs.sort();
+    patrolXs.sort();
+    return (
+      posXs: posXs,
+      rockXs: rockXs,
+      energyXs: energyXs,
+      patrolXs: patrolXs,
+    );
   }
 
-  void _spawnTreasureChests() {
-    final chestCount = treasureQuestionGroups.length;
-    if (chestCount == 0) return;
-
+  void _spawnPosCheckpoints() {
     final plan = _layoutPlan();
-    for (var i = 0; i < chestCount; i++) {
-      final chest = TreasureChestComponent(
-        questions: treasureQuestionGroups[i],
-        basePosition: Vector2(plan.chestXs[i], surfaceY),
-        heightRatio: 0,
-        heightAboveGround: 0,
-        size: Vector2.all(1),
-        phase: i * 0.83,
+    for (var i = 0; i < plan.posXs.length; i++) {
+      final pos = _PosCheckpointComponent(
+        posIndex: i + 1,
+        x: plan.posXs[i],
+        groundY: surfaceY,
       );
-      _treasureChests.add(chest);
-      world.add(chest);
+      _posCheckpoints.add(pos);
+      world.add(pos);
+    }
+  }
+
+  void _layoutPosCheckpoints() {
+    for (final pos in _posCheckpoints) {
+      pos.position.y = surfaceY;
+    }
+  }
+
+  void completePosCheckpoint(int posIndex) {
+    for (final pos in _posCheckpoints) {
+      if (pos.posIndex == posIndex) {
+        pos.isCompleted = true;
+      }
+    }
+  }
+
+  void relocateCrabsNearPlayer() {
+    for (final crab in _movingPatrolObstacles) {
+      if ((crab.position.x - _player.position.x).abs() < 350) {
+        crab.position.x = _player.position.x + 850;
+      }
     }
   }
 
@@ -973,6 +1127,87 @@ class QalbuKidsAdventureGame extends FlameGame {
     }
   }
 
+  void _spawnMovingPatrolObstacles() {
+    for (final x in _layoutPlan().patrolXs) {
+      final patrol = _MovingPatrolObstacleComponent(
+        startX: x,
+        groundY: surfaceY,
+        playerX: () => _player.position.x,
+        isFrozen: () => _paused || !fsm.canMove,
+      );
+      _movingPatrolObstacles.add(patrol);
+      world.add(patrol);
+    }
+  }
+
+  void _layoutMovingPatrolObstacles() {
+    for (final patrol in _movingPatrolObstacles) {
+      patrol.position.y = surfaceY;
+    }
+  }
+
+  void _spawnEnergyPickups() {
+    for (final x in _layoutPlan().energyXs) {
+      final pickup = _EnergyPickupComponent(x: x, groundY: surfaceY);
+      _energyPickups.add(pickup);
+      world.add(pickup);
+    }
+    for (final x in [
+      floatingPlatformPositions[1],
+      floatingPlatformPositions[3],
+      floatingPlatformPositions[5],
+    ]) {
+      final pickup = _EnergyPickupComponent(
+        x: x,
+        groundY: surfaceY,
+        onPlatform: true,
+      );
+      _energyPickups.add(pickup);
+      world.add(pickup);
+    }
+  }
+
+  void _spawnFloatingPlatforms() {
+    for (final x in floatingPlatformPositions) {
+      final platform = _FloatingPlatformComponent(
+        x: x,
+        topY: surfaceY - floatingPlatformHeight,
+      );
+      _floatingPlatforms.add(platform);
+      world.add(platform);
+    }
+  }
+
+  void _layoutFloatingPlatforms() {
+    for (final platform in _floatingPlatforms) {
+      platform.position.y = surfaceY - floatingPlatformHeight;
+    }
+  }
+
+  void _layoutEnergyPickups() {
+    for (final pickup in _energyPickups) {
+      pickup.layoutAt(surfaceY);
+    }
+  }
+
+  void _collectEnergyPickups() {
+    final playerBounds = _playerBodyBounds();
+    for (final pickup in _energyPickups) {
+      if (pickup.collected) continue;
+      if (!playerBounds.overlaps(pickup.hitBounds)) continue;
+      pickup.collected = true;
+      pickup.removeFromParent();
+      world.add(
+        _CoinLossTextComponent(
+          position: Vector2(_player.position.x, _player.position.y - 25),
+          text: '+1 ⚡',
+          fillColor: const ui.Color(0xFF00C853),
+        ),
+      );
+      onEnergyCollected?.call();
+    }
+  }
+
   bool _checkObstacleCollision() {
     if (!obstaclesEnabled ||
         fsm.gateState != GateState.locked ||
@@ -994,10 +1229,9 @@ class QalbuKidsAdventureGame extends FlameGame {
     return false;
   }
 
-void _checkRockObstacleCollision() {
-    if (_rockHitImmunityRemaining > 0) return;
+  ui.Rect _forgivingCorePlayerBounds() {
     final bodyBounds = _playerBodyBounds();
-    final playerBounds = ui.Rect.fromLTWH(
+    return ui.Rect.fromLTWH(
       bodyBounds.left + playerRockHitboxHorizontalMargin,
       bodyBounds.top,
       math.max(
@@ -1006,11 +1240,26 @@ void _checkRockObstacleCollision() {
       ),
       bodyBounds.height,
     );
+  }
+
+void _checkRockObstacleCollision() {
+    final bodyBounds = _playerBodyBounds();
+    final playerBounds = _forgivingCorePlayerBounds();
     for (final rock in _rockObstacles) {
       if (!playerBounds.overlaps(rock.hitBounds)) continue;
-      final rockTop = rock.hitBounds.top;
-      if (_player.position.y <= rockTop + 8) continue;
-      _player.position.x = (rock.position.x - _player.size.x - 20)
+      final playerBottomY = bodyBounds.bottom;
+      if (playerBottomY <= rock.hitBounds.top) continue;
+      final fromLeft = _player.position.x <= rock.position.x;
+      final holdX = fromLeft
+          ? rock.position.x - bodyBounds.width - 4
+          : rock.position.x + bodyBounds.width + 4;
+      if (fromLeft && _player.position.x > holdX) {
+        _player.position.x = holdX;
+      } else if (!fromLeft && _player.position.x < holdX) {
+        _player.position.x = holdX;
+      }
+      if (_rockHitImmunityRemaining > 0) continue;
+      _player.position.x = (_player.position.x + (fromLeft ? -50 : 50))
           .clamp(48, worldWidth - 48)
           .toDouble();
       _rockHitImmunityRemaining = rockHitImmunityDuration;
@@ -1023,6 +1272,42 @@ void _checkRockObstacleCollision() {
       _shakeRemaining = obstacleShakeDuration;
       onObstacleHit?.call();
       return;
+    }
+  }
+
+  void _checkMovingPatrolCollision() {
+    if (_rockHitImmunityRemaining > 0) return;
+    final playerBounds = _forgivingCorePlayerBounds();
+    for (final patrol in _movingPatrolObstacles) {
+      if (!playerBounds.overlaps(patrol.hitBounds)) continue;
+      if (_player.position.y <= patrol.hitBounds.top + 8) continue;
+      _player.position.x = (_player.position.x - 75)
+          .clamp(48, worldWidth - 48)
+          .toDouble();
+      _rockHitImmunityRemaining = rockHitImmunityDuration;
+      _player.paint.color = const ui.Color.fromARGB(90, 255, 255, 255);
+      world.add(
+        _CoinLossTextComponent(
+          position: Vector2(_player.position.x, _player.position.y - 25),
+        ),
+      );
+      _shakeRemaining = obstacleShakeDuration;
+      onObstacleHit?.call();
+      return;
+    }
+  }
+
+  void _checkPosCheckpointBlocking() {
+    for (final pos in _posCheckpoints) {
+      if (pos.isCompleted) continue;
+      if (_player.position.x >= pos.position.x - 48 &&
+          _player.position.x < pos.position.x + 200) {
+        _player.position.x = pos.position.x - 48;
+        fsm.beginUstadzQuiz();
+        onPosTouched?.call(pos.posIndex);
+        onPosTriggered?.call(pos.posIndex);
+        return;
+      }
     }
   }
 
@@ -1128,9 +1413,13 @@ void _checkRockObstacleCollision() {
     final groundLevel = surfaceY + _playerFeetOffsetBottom;
 
     _player.groundY = groundLevel;
-    velocityY = 0;
-    isOnGround = true;
-    _player.position.y = groundLevel;
+    if (_standingPlatform != null) {
+      _player.position.y =
+          _standingPlatform!.position.y + _playerFeetOffsetBottom;
+    } else if (isOnGround) {
+      velocityY = 0;
+      _player.position.y = groundLevel;
+    }
     _player.resizeToHeight(
       screenHeight * playerHeightRatio,
       aspectRatio: _playerAspectRatio,
@@ -1163,6 +1452,10 @@ void _checkRockObstacleCollision() {
     }
 
     _layoutRockObstacles();
+    _layoutPosCheckpoints();
+    _layoutMovingPatrolObstacles();
+    _layoutEnergyPickups();
+    _layoutFloatingPlatforms();
     _layoutCoins();
     _layoutTreasureChests();
     _layoutObstacles();
@@ -1193,18 +1486,18 @@ void _checkRockObstacleCollision() {
       world.add(tile);
     }
 
-    _updateCamera();
+    _updateCamera(0, true);
   }
 
-  void _updateCamera([double dt = 0]) {
+  void _updateCamera([double dt = 0, bool snap = false]) {
     final targetCamX = (_player.position.x - size.x * cameraFocusRatio)
         .clamp(0.0, worldWidth - size.x)
         .toDouble();
-    if (dt > 0) {
+    if (snap) {
+      _cameraX = targetCamX;
+    } else if (dt > 0) {
       final blend = 1 - math.exp(-cameraDamping * dt);
       _cameraX += (targetCamX - _cameraX) * blend;
-    } else {
-      _cameraX = targetCamX;
     }
     final shakeRatio = _shakeRemaining / obstacleShakeDuration;
     final shakeX = shakeRatio > 0
@@ -1295,18 +1588,23 @@ Future<ui.Image> _createSeamlessSkyImage(ui.Image image) async {
 class _CoinLossTextComponent extends TextComponent<TextPaint> {
   static const double _lifeSeconds = 0.8;
   static const double _risePixels = 45;
+  final ui.Color _fillColor;
   double _elapsed = 0;
 
-  _CoinLossTextComponent({required super.position})
-      : super(
-          text: '-1 🪙',
+  _CoinLossTextComponent({
+    required super.position,
+    String text = '-1 ⚡',
+    ui.Color fillColor = const ui.Color(0xFFFF5722),
+  })  : _fillColor = fillColor,
+        super(
+          text: text,
           anchor: Anchor.center,
           priority: 60,
-          textRenderer: TextPaint(style: _textStyle(1)),
+          textRenderer: TextPaint(style: _textStyle(fillColor, 1)),
         );
 
-  static TextStyle _textStyle(double alpha) {
-    final fill = const ui.Color(0xFFFF5722).withValues(alpha: alpha);
+  static TextStyle _textStyle(ui.Color fillColor, double alpha) {
+    final fill = fillColor.withValues(alpha: alpha);
     final edge = ui.Color(0xFF000000).withValues(alpha: alpha);
     return TextStyle(
       color: fill,
@@ -1335,7 +1633,562 @@ class _CoinLossTextComponent extends TextComponent<TextPaint> {
       removeFromParent();
       return;
     }
-    textRenderer = TextPaint(style: _textStyle(1 - progress));
+    textRenderer = TextPaint(style: _textStyle(_fillColor, 1 - progress));
+  }
+}
+
+class _PosCheckpointComponent extends PositionComponent {
+  final int posIndex;
+  bool isCompleted = false;
+
+  _PosCheckpointComponent({
+    required this.posIndex,
+    required double x,
+    required double groundY,
+  }) : super(
+          position: Vector2(x, groundY),
+          anchor: Anchor.bottomCenter,
+          priority: 20,
+          size: Vector2(84, 124),
+        );
+
+  ui.Rect get hitBounds => ui.Rect.fromLTWH(
+        position.x - size.x / 2 + 12,
+        position.y - size.y + 14,
+        size.x - 24,
+        size.y - 14,
+      );
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+    final width = size.x;
+    final height = size.y;
+    final statusColor =
+        isCompleted ? const ui.Color(0xFF43A047) : const ui.Color(0xFFE53935);
+
+    // Ground shadow
+    canvas.drawOval(
+      ui.Rect.fromLTWH(width * 0.05, height * 0.93, width * 0.9, height * 0.06),
+      ui.Paint()..color = const ui.Color(0x33000000),
+    );
+
+    // Pillars
+    final pillarPaint = ui.Paint()
+      ..shader = ui.Gradient.linear(
+        ui.Offset(0, height * 0.2),
+        ui.Offset(0, height),
+        const [ui.Color(0xFFA1887F), ui.Color(0xFF6D4C41)],
+      );
+    for (final pillarX in [width * 0.08, width * 0.72]) {
+      final pillar = ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(pillarX, height * 0.24, width * 0.2, height * 0.76),
+        const ui.Radius.circular(6),
+      );
+      canvas.drawRRect(pillar, pillarPaint);
+      canvas.drawRRect(
+        pillar,
+        ui.Paint()
+          ..color = const ui.Color(0xFF4E342E)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+
+    // Top beam
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(width * 0.02, height * 0.16, width * 0.96, height * 0.16),
+        const ui.Radius.circular(8),
+      ),
+      ui.Paint()..color = const ui.Color(0xFF8D5A2B),
+    );
+
+    // Roof trapezoid
+    final roof = ui.Path()
+      ..moveTo(width * 0.5, 0)
+      ..lineTo(width * 0.98, height * 0.18)
+      ..lineTo(width * 0.02, height * 0.18)
+      ..close();
+    canvas.drawPath(roof, ui.Paint()..color = const ui.Color(0xFF00897B));
+    canvas.drawPath(
+      roof,
+      ui.Paint()
+        ..color = const ui.Color(0xFF004D40)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+
+    // Banner board with POS label, colored by status
+    final banner = ui.RRect.fromRectAndRadius(
+      ui.Rect.fromLTWH(width * 0.16, height * 0.34, width * 0.68, height * 0.22),
+      const ui.Radius.circular(8),
+    );
+    canvas.drawRRect(banner, ui.Paint()..color = statusColor);
+    canvas.drawRRect(
+      banner,
+      ui.Paint()
+        ..color = const ui.Color(0xFF3E2723)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    final labelPainter = TextPainter(
+      text: TextSpan(
+        text: 'POS $posIndex',
+        style: TextStyle(
+          color: const ui.Color(0xFFFFFFFF),
+          fontSize: 15,
+          fontWeight: ui.FontWeight.w900,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    labelPainter.paint(
+      canvas,
+      ui.Offset(
+        width / 2 - labelPainter.width / 2,
+        height * 0.37,
+      ),
+    );
+
+    // Status lamp: red lock before answering, green check after.
+    final lampCenter = ui.Offset(width / 2, height * 0.68);
+    canvas.drawCircle(
+      lampCenter,
+      11,
+      ui.Paint()..color = statusColor.withValues(alpha: 0.9),
+    );
+    canvas.drawCircle(
+      lampCenter,
+      11,
+      ui.Paint()
+        ..color = const ui.Color(0xFF3E2723)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    if (isCompleted) {
+      final check = ui.Path()
+        ..moveTo(lampCenter.dx - 6, lampCenter.dy)
+        ..lineTo(lampCenter.dx - 2, lampCenter.dy + 4)
+        ..lineTo(lampCenter.dx + 6, lampCenter.dy - 5);
+      canvas.drawPath(
+        check,
+        ui.Paint()
+          ..color = const ui.Color(0xFFFFFFFF)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = ui.StrokeCap.round,
+      );
+    } else {
+      canvas.drawRRect(
+        ui.RRect.fromRectAndRadius(
+          ui.Rect.fromLTWH(lampCenter.dx - 4.5, lampCenter.dy - 1, 9, 7),
+          const ui.Radius.circular(2),
+        ),
+        ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+      );
+      final shackle = ui.Path()
+        ..moveTo(lampCenter.dx - 3.5, lampCenter.dy - 1)
+        ..lineTo(lampCenter.dx - 3.5, lampCenter.dy - 5)
+        ..quadraticBezierTo(
+          lampCenter.dx,
+          lampCenter.dy - 8,
+          lampCenter.dx + 3.5,
+          lampCenter.dy - 5,
+        )
+        ..lineTo(lampCenter.dx + 3.5, lampCenter.dy - 1);
+      canvas.drawPath(
+        shackle,
+        ui.Paint()
+          ..color = const ui.Color(0xFFFFFFFF)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+  }
+}
+
+class _MovingPatrolObstacleComponent extends PositionComponent {
+  final double startX;
+  final double Function() _playerX;
+  final bool Function() _isFrozen;
+  double _clock = 0;
+  bool facingRight = false;
+
+  _MovingPatrolObstacleComponent({
+    required this.startX,
+    required double groundY,
+    required double Function() playerX,
+    required bool Function() isFrozen,
+  })  : _playerX = playerX,
+        _isFrozen = isFrozen,
+        super(
+          position: Vector2(startX, groundY),
+          anchor: Anchor.bottomCenter,
+          priority: 19,
+          size: Vector2(56, 42),
+        );
+
+  ui.Rect get hitBounds => ui.Rect.fromLTWH(
+        position.x - size.x / 2 + 10,
+        position.y - 26,
+        size.x - 20,
+        26,
+      );
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (_isFrozen()) return;
+    _clock += dt;
+    final playerX = _playerX();
+    if (position.x < playerX - 500) {
+      final aheadX = playerX + 1100;
+      final limit = QalbuKidsAdventureGame.worldWidth - 650;
+      if (aheadX < limit) {
+        position.x = aheadX;
+      }
+    }
+    if (position.x <= playerX + 1100) {
+      position.x -= QalbuKidsAdventureGame.movingPatrolSpeed * dt;
+    }
+    facingRight = false;
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+    final width = size.x;
+    final height = size.y;
+    final direction = facingRight ? 1.0 : -1.0;
+    final step = math.sin(_clock * 10);
+
+    // Ground shadow
+    canvas.drawOval(
+      ui.Rect.fromLTWH(width * 0.08, height * 0.82, width * 0.84, height * 0.16),
+      ui.Paint()..color = const ui.Color(0x33000000),
+    );
+
+    // Animated legs (3 per side)
+    final legPaint = ui.Paint()
+      ..color = const ui.Color(0xFF8D5A2B)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = ui.StrokeCap.round;
+    for (var i = 0; i < 3; i++) {
+      final sway = step * 3 * (i.isEven ? 1 : -1);
+      final hipY = height * (0.62 + i * 0.08);
+      canvas.drawLine(
+        ui.Offset(width * 0.22, hipY),
+        ui.Offset(width * 0.08, hipY + height * 0.24 + sway),
+        legPaint,
+      );
+      canvas.drawLine(
+        ui.Offset(width * 0.78, hipY),
+        ui.Offset(width * 0.92, hipY + height * 0.24 - sway),
+        legPaint,
+      );
+    }
+
+    // Claws (bigger at the front)
+    final frontX = width * (direction > 0 ? 0.88 : 0.12);
+    final backX = width * (direction > 0 ? 0.12 : 0.88);
+    canvas.drawCircle(
+      ui.Offset(backX, height * 0.52),
+      7,
+      ui.Paint()..color = const ui.Color(0xFFFB8C00),
+    );
+    canvas.drawCircle(
+      ui.Offset(frontX, height * 0.48),
+      9,
+      ui.Paint()..color = const ui.Color(0xFFFFA726),
+    );
+    canvas.drawCircle(
+      ui.Offset(frontX, height * 0.48),
+      9,
+      ui.Paint()
+        ..color = const ui.Color(0xFF8D5A2B)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+
+    // Shell body
+    final shell = ui.Rect.fromLTWH(
+      width * 0.18,
+      height * 0.30,
+      width * 0.64,
+      height * 0.54,
+    );
+    canvas.drawOval(
+      shell,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(shell.left, shell.top),
+          ui.Offset(shell.right, shell.bottom),
+          const [ui.Color(0xFFFFB74D), ui.Color(0xFFFB8C00)],
+        ),
+    );
+    canvas.drawOval(
+      shell,
+      ui.Paint()
+        ..color = const ui.Color(0xFF8D5A2B)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Shell ridge lines
+    final ridgePaint = ui.Paint()
+      ..color = const ui.Color(0xFF8D5A2B)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final fraction in [0.38, 0.5, 0.62]) {
+      canvas.drawLine(
+        ui.Offset(width * fraction, height * 0.36),
+        ui.Offset(width * fraction, height * 0.78),
+        ridgePaint,
+      );
+    }
+
+    // Eye stalks + expressive eyes looking toward travel direction
+    final eyeCenterX = width * (direction > 0 ? 0.60 : 0.40);
+    for (final offsetX in [-7.0, 7.0]) {
+      final eyeX = eyeCenterX + offsetX;
+      canvas.drawLine(
+        ui.Offset(eyeX, height * 0.34),
+        ui.Offset(eyeX, height * 0.16),
+        legPaint,
+      );
+      canvas.drawCircle(
+        ui.Offset(eyeX, height * 0.16),
+        5.5,
+        ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+      );
+      canvas.drawCircle(
+        ui.Offset(eyeX + direction * 2, height * 0.16),
+        2.5,
+        ui.Paint()..color = const ui.Color(0xFF3E2723),
+      );
+    }
+
+    // Smile
+    final smile = ui.Path()
+      ..moveTo(eyeCenterX - 6, height * 0.62)
+      ..quadraticBezierTo(
+        eyeCenterX,
+        height * 0.70,
+        eyeCenterX + 6,
+        height * 0.62,
+      );
+    canvas.drawPath(
+      smile,
+      ui.Paint()
+        ..color = const ui.Color(0xFF6D4C41)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = ui.StrokeCap.round,
+    );
+  }
+}
+
+class _FloatingPlatformComponent extends PositionComponent {
+  _FloatingPlatformComponent({
+    required double x,
+    required double topY,
+  }) : super(
+          position: Vector2(x, topY),
+          anchor: Anchor.topCenter,
+          priority: 17,
+          size: Vector2(120, 20),
+        );
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+    final width = size.x;
+    final height = size.y;
+
+    // Soft shadow below the floating plank
+    canvas.drawOval(
+      ui.Rect.fromLTWH(width * 0.1, height * 0.9, width * 0.8, height * 0.35),
+      ui.Paint()..color = const ui.Color(0x33000000),
+    );
+
+    // Wooden plank body
+    final plank = ui.RRect.fromRectAndRadius(
+      ui.Rect.fromLTWH(0, height * 0.3, width, height * 0.7),
+      const ui.Radius.circular(10),
+    );
+    canvas.drawRRect(
+      plank,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(0, height * 0.3),
+          ui.Offset(0, height),
+          const [ui.Color(0xFFBCAAA4), ui.Color(0xFF8D6E63)],
+        ),
+    );
+    canvas.drawRRect(
+      plank,
+      ui.Paint()
+        ..color = const ui.Color(0xFF5D4037)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Grassy top
+    final grass = ui.RRect.fromRectAndRadius(
+      ui.Rect.fromLTWH(0, 0, width, height * 0.42),
+      const ui.Radius.circular(10),
+    );
+    canvas.drawRRect(
+      grass,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(0, 0),
+          ui.Offset(0, height * 0.42),
+          const [ui.Color(0xFF81C784), ui.Color(0xFF43A047)],
+        ),
+    );
+
+    // Bolts
+    final boltPaint = ui.Paint()..color = const ui.Color(0xFF5D4037);
+    canvas.drawCircle(ui.Offset(width * 0.12, height * 0.65), 2.5, boltPaint);
+    canvas.drawCircle(ui.Offset(width * 0.88, height * 0.65), 2.5, boltPaint);
+
+    // Hanging vines with leaves
+    final vinePaint = ui.Paint()
+      ..color = const ui.Color(0xFF388E3C)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = ui.StrokeCap.round;
+    for (final vineX in [width * 0.2, width * 0.5, width * 0.8]) {
+      canvas.drawLine(
+        ui.Offset(vineX, height),
+        ui.Offset(vineX + 3, height + 12),
+        vinePaint,
+      );
+      canvas.drawCircle(
+        ui.Offset(vineX + 3, height + 14),
+        3.5,
+        ui.Paint()..color = const ui.Color(0xFF66BB6A),
+      );
+    }
+  }
+}
+
+class _EnergyPickupComponent extends PositionComponent {
+  final bool _onPlatform;
+  double _baseY;
+  double _clock = 0;
+  bool collected = false;
+
+  _EnergyPickupComponent({
+    required double x,
+    required double groundY,
+    bool onPlatform = false,
+  })  : _onPlatform = onPlatform,
+        _baseY = onPlatform
+            ? groundY -
+                QalbuKidsAdventureGame.floatingPlatformHeight -
+                20
+            : groundY - QalbuKidsAdventureGame.energyPickupHeight,
+        super(
+          position: Vector2(
+            x,
+            onPlatform
+                ? groundY -
+                    QalbuKidsAdventureGame.floatingPlatformHeight -
+                    20
+                : groundY - QalbuKidsAdventureGame.energyPickupHeight,
+          ),
+          anchor: Anchor.center,
+          priority: 18,
+          size: Vector2(36, 36),
+        );
+
+  ui.Rect get hitBounds => ui.Rect.fromCenter(
+        center: ui.Offset(position.x, position.y),
+        width: size.x * 0.9,
+        height: size.y * 0.9,
+      );
+
+  void layoutAt(double groundY) {
+    _baseY = _onPlatform
+        ? groundY - QalbuKidsAdventureGame.floatingPlatformHeight - 20
+        : groundY - QalbuKidsAdventureGame.energyPickupHeight;
+    position.y = _baseY;
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _clock += dt;
+    position.y = _baseY + math.sin(_clock * 3) * 4;
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    if (size.x <= 0 || size.y <= 0) return;
+    final width = size.x;
+    final height = size.y;
+    final pulse = 0.5 + 0.5 * math.sin(_clock * 3);
+
+    // Glow
+    canvas.drawCircle(
+      ui.Offset(width / 2, height / 2),
+      width * (0.52 + pulse * 0.08),
+      ui.Paint()
+        ..color = ui.Color(0xFFFFD54F).withValues(alpha: 0.25 + pulse * 0.2),
+    );
+
+    // Battery body
+    final body = ui.RRect.fromRectAndRadius(
+      ui.Rect.fromLTWH(width * 0.12, height * 0.28, width * 0.68, height * 0.44),
+      const ui.Radius.circular(6),
+    );
+    canvas.drawRRect(
+      body,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(0, height * 0.28),
+          ui.Offset(0, height * 0.72),
+          const [ui.Color(0xFFFFE082), ui.Color(0xFFFFB300)],
+        ),
+    );
+    canvas.drawRRect(
+      body,
+      ui.Paint()
+        ..color = const ui.Color(0xFF8D5A2B)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Battery cap
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(width * 0.80, height * 0.40, width * 0.10, height * 0.20),
+        const ui.Radius.circular(3),
+      ),
+      ui.Paint()..color = const ui.Color(0xFF8D5A2B),
+    );
+
+    // Lightning bolt
+    final bolt = ui.Path()
+      ..moveTo(width * 0.52, height * 0.30)
+      ..lineTo(width * 0.38, height * 0.54)
+      ..lineTo(width * 0.48, height * 0.54)
+      ..lineTo(width * 0.42, height * 0.72)
+      ..lineTo(width * 0.62, height * 0.46)
+      ..lineTo(width * 0.51, height * 0.46)
+      ..close();
+    canvas.drawPath(bolt, ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+    canvas.drawPath(
+      bolt,
+      ui.Paint()
+        ..color = const ui.Color(0xFFB7791F)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
   }
 }
 

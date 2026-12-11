@@ -94,5 +94,5 @@ class AdventureFSM {
   }
 
   static const int passScore = 60;
-  static const int finalExamPassScore = 3;
+  static const int finalExamPassScore = 6;
 }

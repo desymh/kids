@@ -380,7 +380,7 @@ class StorageService {
 
     final fsm = ProgressionFSM(initialStates: await getFsmStates());
     fsm.complete(ProgressionFSM.islandKey(pulauId), skor, nyawa);
-    if (jumlahBenar == 9) {
+    if (jumlahBenar >= 18) {
       fsm.unlock(ProgressionFSM.badgeKey(pulauId));
     }
     final nextIslandId = ProgressionFSM.nextActiveIslandId(pulauId);

@@ -86,8 +86,8 @@ class _PetaScreenState extends State<PetaScreen> {
           children: [
             // Main dialog card
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: 32),
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+              constraints: const BoxConstraints(maxWidth: 340),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(28),
@@ -113,8 +113,8 @@ class _PetaScreenState extends State<PetaScreen> {
                       child: child,
                     ),
                     child: Container(
-                      width: 88,
-                      height: 88,
+                      width: 56,
+                      height: 56,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
@@ -133,35 +133,35 @@ class _PetaScreenState extends State<PetaScreen> {
                       child: Icon(
                         Icons.lock_outline_rounded,
                         color: Colors.teal[700],
-                        size: 44,
+                        size: 28,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 10),
                   // Title
                   Text(
                     'Pulau Masih Terkunci! 🏝️',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 18,
                       fontWeight: FontWeight.w900,
                       color: Colors.teal[900],
                       height: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   // Message
                   Text(
                     'Pulau ${ProgressionFSM.displayIslandNumber(island.no)}: ${island.nama} belum bisa diakses.\nSelesaikan pulau sebelumnya untuk membukanya!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: Colors.grey[700],
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
                   // OK button
                   SizedBox(
                     width: double.infinity,
@@ -170,7 +170,7 @@ class _PetaScreenState extends State<PetaScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.teal[600],
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -178,7 +178,7 @@ class _PetaScreenState extends State<PetaScreen> {
                         shadowColor: Colors.teal.withValues(alpha: 0.3),
                       ),
                       child: const Text(
-                        'Mengerti, Akan Selesaikan Dulu!',
+                        'Mengerti',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,

@@ -87,17 +87,17 @@ class AdventureScreen extends StatefulWidget {
 class _AdventureScreenState extends State<AdventureScreen> {
   static const _pesanNyawaHabis =
       'Nyawamu habis (0 ❤️)! Yuk baca materi di Menu Belajar atau selesaikan Simulasi Praktik untuk menambah nyawa.';
-  static const _pesanWaktuHabis =
-      '⏰ Waktu Habis! Yuk coba lagi dan lebih sigap melompati rintangan serta menjawab kuis!';
 
   final StorageService _storage = StorageService();
-  late final List<List<Map<String, dynamic>>> _chestQuestionGroups;
-  late final List<Map<String, dynamic>> _gateQuestions;
+  late final List<List<Map<String, dynamic>>> _posQuestionGroups;
+  final List<int> _posCorrectCounts = List.filled(6, 0);
+  final List<bool> _posCompleted = List.filled(6, false);
   QalbuKidsAdventureGame? _game;
   late final Future<void> _walletReady;
   Future<void> _coinSaveQueue = Future<void>.value();
   int _koin = StorageService.defaultKoin;
   int _nyawa = StorageService.defaultNyawa;
+  int _energy = 5;
   String _avatar = 'zaid';
   int _pendingCoinSaves = 0;
   bool _showingQuiz = false;
@@ -105,6 +105,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
   bool _returningToMap = false;
   bool _timerExpired = false;
   bool _timeoutDialogOpen = false;
+  bool _energyDialogOpen = false;
   bool _pauseDialogOpen = false;
   bool _isPaused = false;
   bool _isGameStarted = false;
@@ -146,18 +147,27 @@ class _AdventureScreenState extends State<AdventureScreen> {
       widget.pulauId,
       wrongQuestionIds,
     );
-    final journey = List<Map<String, dynamic>>.from(
-        session['soalPerjalanan'] as List);
-    final ustadz = List<Map<String, dynamic>>.from(
-        session['soalUjianUstadz'] as List);
-    _chestQuestionGroups = partitionTreasureChestQuestions(journey);
-    // Ensure _gateQuestions always has 9 questions for Ustadz quiz
-    if (ustadz.length >= 9) {
-      _gateQuestions = ustadz;
-    } else {
-      // Fallback: get 9 questions directly from BankSoal for this pulau
-      _gateQuestions = BankSoal.getSoalPetualangan(widget.pulauId).take(9).toList();
+    final pool = <Map<String, dynamic>>[];
+    final seenQuestions = <String>{};
+    void addQuestions(List<dynamic> questions) {
+      for (final question in questions) {
+        final map = Map<String, dynamic>.from(question as Map);
+        final key = map['pertanyaan'] as String? ?? '';
+        if (key.isNotEmpty && seenQuestions.add(key)) {
+          pool.add(map);
+        }
+      }
     }
+
+    addQuestions((session['soalPerjalanan'] as List?) ?? const []);
+    addQuestions((session['soalUjianUstadz'] as List?) ?? const []);
+    if (pool.length < 18) {
+      addQuestions(BankSoal.bank);
+    }
+    final eighteen = pool.take(18).toList();
+    _posQuestionGroups = [
+      for (var i = 0; i < 6; i++) eighteen.skip(i * 3).take(3).toList(),
+    ];
     _avatar = await _storage.getAvatar();
     if (!mounted) return;
     setState(() {
@@ -170,9 +180,10 @@ class _AdventureScreenState extends State<AdventureScreen> {
         onGuardianTouched: _handleGuardianTouched,
         onTreasureChestTriggered: _handleTreasureChestTriggered,
         onObstacleHit: _handleObstacleHit,
+        onEnergyCollected: _handleEnergyCollected,
+        onPosTouched: _handlePosTriggered,
         onCoinCollected: _handleCoinCollected,
         obstaclesEnabled: widget.obstaclesEnabled,
-        treasureQuestionGroups: _chestQuestionGroups,
       );
     });
     if (!_isGameStarted) {
@@ -216,12 +227,140 @@ void _handleCoinCollected() {
     unawaited(HapticFeedback.lightImpact());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _returningToMap) return;
-      setState(() => _koin = math.max(0, _koin - 1));
-      _coinSaveQueue = _coinSaveQueue.then((_) async {
-        await _walletReady;
-        await _storage.setKoin(_koin);
-      });
+      setState(() => _energy = (_energy - 1).clamp(0, 5));
+      if (_energy <= 0 && !_energyDialogOpen) {
+        _game?.pauseEngine();
+        _isPaused = true;
+        unawaited(_showEnergyEmptyDialog());
+      }
     });
+  }
+
+  void _handleEnergyCollected() {
+    if (!mounted || _returningToMap) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _energy = (_energy + 1).clamp(0, 5));
+    });
+  }
+
+  Future<void> _showEnergyEmptyDialog() async {
+    if (_energyDialogOpen || !mounted) return;
+    _energyDialogOpen = true;
+    _game?.pauseEngine();
+    _isPaused = true;
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              key: const ValueKey('adventure-energy-empty-dialog'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  '⚡',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 34),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'ENERGI HABIS! ⚡',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFE65100),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Energi petualanganmu habis. Istirahat sebentar ya!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        key: const ValueKey('energy-empty-restart'),
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          _energyDialogOpen = false;
+                          setState(() => _energy = 5);
+                          _isPaused = false;
+                          _game?.resumeEngine();
+                          _restartIsland();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF43A047),
+                          foregroundColor: Colors.white,
+                          elevation: 4,
+                          shadowColor: const Color(0xFF2E7D32),
+                          minimumSize: const Size(double.infinity, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                                color: Color(0xFF2E7D32), width: 2.5),
+                          ),
+                        ),
+                        child: const Text(
+                          'ULANGI PULAU',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        key: const ValueKey('energy-empty-exit'),
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          _energyDialogOpen = false;
+                          _returnToMap();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF9800),
+                          foregroundColor: Colors.white,
+                          elevation: 4,
+                          shadowColor: const Color(0xFFE65100),
+                          minimumSize: const Size(double.infinity, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                                color: Color(0xFFE65100), width: 2.5),
+                          ),
+                        ),
+                        child: const Text(
+                          'KELUAR',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    _energyDialogOpen = false;
   }
 
   void _handleCountdownTick() {
@@ -272,56 +411,153 @@ void _handleCoinCollected() {
       builder: (dialogContext) => PopScope(
         canPop: false,
         child: Dialog(
-          insetPadding: const EdgeInsets.all(16),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: 400,
+              maxWidth: 340,
               maxHeight: maxDialogHeight,
             ),
             child: SingleChildScrollView(
-              child: AlertDialog(
+              child: Container(
                 key: const ValueKey('adventure-timeout-dialog'),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                icon: const Icon(Icons.timer_off_outlined,
-                    color: Colors.redAccent, size: 40),
-                title: const Text(
-                  '⏰ Waktu Habis!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                ),
-                contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                content: Text(
-                  _pesanWaktuHabis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13),
-                ),
-                actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                      if (mounted && Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      } else if (mounted) {
-                        _returnToMap();
-                      }
-                    },
-                    child: const Text('Kembali ke Peta'),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E7),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: const Color(0xFF5D3A1A),
+                    width: 3.5,
                   ),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _restartIsland();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 40),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x66000000),
+                      offset: Offset(0, 6),
+                      blurRadius: 0,
                     ),
-                    child: const Text('Ulangi Pulau', style: TextStyle(fontSize: 14)),
-                  ),
-                ],
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      offset: Offset(0, 10),
+                      blurRadius: 18,
+                    ),
+                  ],
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      '⏰',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 40),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'WAKTU HABIS!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF5D3A1A),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Tetap semangat! Yuk coba petualangan ini lagi!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, height: 1.35),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            key: const ValueKey('timeout-retry'),
+                            onPressed: () {
+                              Navigator.of(dialogContext).pop();
+                              _restartIsland();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF43A047),
+                              foregroundColor: Colors.white,
+                              elevation: 4,
+                              shadowColor: const Color(0xFF2E7D32),
+                              minimumSize: const Size(double.infinity, 48),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: const BorderSide(
+                                    color: Color(0xFF2E7D32), width: 2.5),
+                              ),
+                            ),
+                            child: const Text(
+                              'COBA LAGI',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0x66000000),
+                                    offset: Offset(0, 1.5),
+                                    blurRadius: 1,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton(
+                            key: const ValueKey('timeout-exit'),
+                            onPressed: () {
+                              Navigator.of(dialogContext).pop();
+                              if (mounted &&
+                                  Navigator.of(context).canPop()) {
+                                Navigator.of(context).pop();
+                              } else if (mounted) {
+                                _returnToMap();
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFF2543F),
+                              foregroundColor: Colors.white,
+                              elevation: 4,
+                              shadowColor: const Color(0xFFC23B2A),
+                              minimumSize: const Size(double.infinity, 48),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: const BorderSide(
+                                    color: Color(0xFFC23B2A), width: 2.5),
+                              ),
+                            ),
+                            child: const Text(
+                              'KELUAR',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0x66000000),
+                                    offset: Offset(0, 1.5),
+                                    blurRadius: 1,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -338,6 +574,9 @@ void _handleCoinCollected() {
       _isGameStarted = true;
       _isPaused = false;
     });
+    if (_game?.fsm.gateState == GateState.ustadzQuiz) {
+      _game!.cancelQuiz();
+    }
     _game?.resumeEngine();
   }
 
@@ -381,10 +620,7 @@ void _handleCoinCollected() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (gateState == GateState.locked) {
-        unawaited(_showQuiz(
-          mode: AdventureQuizMode.finalGate,
-          questions: _gateQuestions,
-        ));
+        _showGateLockedMessage();
       } else if (gateState == GateState.hasKey || gateState == GateState.gatePuzzle) {
         unawaited(_showGatePuzzleDialog());
       }
@@ -394,17 +630,30 @@ void _handleCoinCollected() {
   void _handleGuardianTouched() {
     if (_returningToMap || _pauseDialogOpen) return;
     final gateState = _game!.fsm.gateState;
-    // Allow quiz to start when state is locked OR already ustadzQuiz (game changes state before callback)
-    // Don't block on _showingQuiz when gateState is ustadzQuiz - allows re-opening if dialog was dismissed
-    if (gateState == GateState.locked || gateState == GateState.ustadzQuiz) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(_showQuiz(
-          mode: AdventureQuizMode.finalGate,
-          questions: _gateQuestions,
-        ));
-      });
+    if (gateState == GateState.hasKey || gateState == GateState.gatePuzzle) {
+      _showGuardianReminder();
+    } else if (gateState == GateState.locked) {
+      _showGateLockedMessage();
     }
+  }
+
+  void _handlePosTriggered(int posIndex) {
+    if (!mounted ||
+        _showingQuiz ||
+        _returningToMap ||
+        _pauseDialogOpen ||
+        posIndex < 1 ||
+        posIndex > 6 ||
+        _posCompleted[posIndex - 1]) {
+      return;
+    }
+    unawaited(
+      _showQuiz(
+        mode: AdventureQuizMode.treasureChest,
+        questions: _posQuestionGroups[posIndex - 1],
+        posIndex: posIndex,
+      ),
+    );
   }
 
   void _showGuardianReminder() {
@@ -427,7 +676,7 @@ void _handleCoinCollected() {
         key: const ValueKey('gate-locked-message'),
         backgroundColor: Colors.red[700],
         content: const Text(
-            'Gerbang terkunci! Jawab ujian Ustadz terlebih dahulu untuk mendapatkan Kunci Gerbang.'),
+            'Gerbang terkunci! Selesaikan 6 Pos Ilmu untuk mendapatkan Kunci Gerbang.'),
         duration: const Duration(seconds: 3),
       ),
     );
@@ -441,6 +690,7 @@ void _handleCoinCollected() {
 
     _gatePuzzleDialogOpen = true;
     _isPaused = true;
+    _game?.pauseEngine();
     try {
       final rukunList = BankSoal.urutanRukun(widget.pulauId);
       // Fallback: provide default 5 Rukun Islam if list is empty
@@ -480,6 +730,8 @@ void _handleCoinCollected() {
     } finally {
       _gatePuzzleDialogOpen = false;
       _isPaused = false;
+      _game?.resumeEngine();
+      _game?.relocateCrabsNearPlayer();
     }
   }
 
@@ -897,6 +1149,7 @@ void _handleCoinCollected() {
     required AdventureQuizMode mode,
     required List<Map<String, dynamic>> questions,
     TreasureChestComponent? chest,
+    int? posIndex,
   }) async {
     if (_showingQuiz || _returningToMap || _timerExpired) return;
     _showingQuiz = true;
@@ -935,6 +1188,7 @@ void _handleCoinCollected() {
           namaPulau: widget.namaPulau,
           initialNyawa: nyawa,
           mode: mode,
+          posIndex: posIndex,
           questions: effectiveQuestions,
           onNyawaChanged: (value) {
             if (mounted) setState(() => _nyawa = value);
@@ -954,6 +1208,28 @@ void _handleCoinCollected() {
       }
 
       _game!.resumeEngine();
+      _game!.relocateCrabsNearPlayer();
+
+      if (posIndex != null) {
+        if (result != null) {
+          setState(() => _nyawa = result.nyawa);
+          if (result.completedAll && !_posCompleted[posIndex - 1]) {
+            _posCompleted[posIndex - 1] = true;
+            _posCorrectCounts[posIndex - 1] = result.jumlahBenar;
+            _game!.completePosCheckpoint(posIndex);
+            if (posIndex == 6) {
+              await _finishPosSix(result);
+            } else {
+              _game!.cancelQuiz();
+            }
+          } else {
+            _game!.cancelQuiz();
+          }
+        } else {
+          _game!.cancelQuiz();
+        }
+        return;
+      }
 
       if (chest != null) {
         if (result == null) {
@@ -1003,6 +1279,153 @@ void _handleCoinCollected() {
       _showingQuiz = false;
       _isPaused = false;
     }
+  }
+
+  Future<void> _finishPosSix(AdventureQuizResult lastResult) async {
+    var totalBenar = 0;
+    for (final count in _posCorrectCounts) {
+      totalBenar += count;
+    }
+    final stars = totalBenar >= 18
+        ? 3
+        : totalBenar >= 12
+            ? 2
+            : totalBenar >= 6
+                ? 1
+                : 0;
+    final passed = totalBenar >= 6;
+    final result = AdventureQuizResult(
+      passed: passed,
+      skor: (totalBenar * 100 / 18).round(),
+      nyawa: lastResult.nyawa,
+      jumlahBenar: totalBenar,
+      totalQuestions: 18,
+      stars: stars,
+      completedAll: true,
+      perfect: totalBenar == 18,
+    );
+    _game!.fsm.beginUstadzQuiz();
+    _game!.completeQuiz(result.skor, jumlahBenar: totalBenar);
+    await _saveAdventureProgress(result);
+    if (!mounted) return;
+    if (!passed) {
+      await _showPosFailedDialog(totalBenar);
+      return;
+    }
+    _game!.stopMoving();
+    if (!mounted) return;
+    if (result.perfect) await _showPerfectTrophyDialog();
+    if (!mounted) return;
+    await _showKeyObtainedDialog(result);
+  }
+
+  Future<void> _showPosFailedDialog(int totalBenar) async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              key: const ValueKey('adventure-pos-failed-dialog'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  '💪',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 34),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Skor: $totalBenar/18 Benar',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFC62828),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Yuk ulangi pulau ini agar lebih paham materinya. Kamu pasti bisa!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        key: const ValueKey('pos-failed-restart'),
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          _restartIsland();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF43A047),
+                          foregroundColor: Colors.white,
+                          elevation: 4,
+                          shadowColor: const Color(0xFF2E7D32),
+                          minimumSize: const Size(double.infinity, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                                color: Color(0xFF2E7D32), width: 2.5),
+                          ),
+                        ),
+                        child: const Text(
+                          'ULANGI PULAU',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        key: const ValueKey('pos-failed-exit'),
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          _returnToMap();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF9800),
+                          foregroundColor: Colors.white,
+                          elevation: 4,
+                          shadowColor: const Color(0xFFE65100),
+                          minimumSize: const Size(double.infinity, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                                color: Color(0xFFE65100), width: 2.5),
+                          ),
+                        ),
+                        child: const Text(
+                          'KELUAR',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _showQuizFailedDialog(AdventureQuizResult result) async {
@@ -1107,7 +1530,7 @@ void _handleCoinCollected() {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Skor: ${result.jumlahBenar}/9 Benar',
+                  'Skor: ${result.jumlahBenar}/18 Benar',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14,
@@ -1283,7 +1706,7 @@ void _handleCoinCollected() {
               ),
               contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               content: Text(
-                '🏆 LUAR BIASA! 9/9 Benar Sempurna! Piala Penghargaan Pulau $_displayPulauId Terbuka!',
+                '🏆 LUAR BIASA! 18/18 Benar Sempurna! Piala Penghargaan Pulau $_displayPulauId Terbuka!',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13),
               ),
@@ -1483,10 +1906,19 @@ _HudButton(
                           _showPauseDialog();
                         },
                 ),
-                // Right: Coins, Lives
+                // Right: Energy, Coins, Lives
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _HudStatCapsule(
+                      key: const ValueKey('adventure-energy'),
+                      emoji: '⚡',
+                      value: _energy,
+                      valueSuffix: '/5',
+                      label: 'Energi',
+                      accent: Colors.orange[800]!,
+                    ),
+                    const SizedBox(width: 8),
                     _HudStatCapsule(
                       key: const ValueKey('adventure-coins'),
                       emoji: '🪙',
@@ -1544,14 +1976,6 @@ _HudButton(
               ),
             ),
           ),
-          Positioned(
-            bottom: padding.bottom + 18,
-            right: padding.right + 18,
-            child: IgnorePointer(
-              ignoring: _returningToMap,
-              child: _JumpControl(onPressed: _game!.jump),
-            ),
-          ),
           if (_showStartOverlay)
             Positioned.fill(
               child: Container(
@@ -1564,6 +1988,14 @@ _HudButton(
                 ),
               ),
             ),
+          Positioned(
+            bottom: padding.bottom + 18,
+            right: padding.right + 18,
+            child: IgnorePointer(
+              ignoring: _returningToMap,
+              child: _JumpControl(onPressed: _game!.jump),
+            ),
+          ),
         ],
       ),
     );
@@ -1696,6 +2128,7 @@ class _AdventureTimerCapsuleState extends State<_AdventureTimerCapsule>
 class _HudStatCapsule extends StatelessWidget {
   final String emoji;
   final int value;
+  final String valueSuffix;
   final String label;
   final Color accent;
 
@@ -1703,6 +2136,7 @@ class _HudStatCapsule extends StatelessWidget {
     super.key,
     required this.emoji,
     required this.value,
+    this.valueSuffix = '',
     required this.label,
     required this.accent,
   });
@@ -1724,10 +2158,10 @@ class _HudStatCapsule extends StatelessWidget {
         ],
       ),
       child: Semantics(
-        label: '$label: $value',
+        label: '$label: $value$valueSuffix',
         excludeSemantics: true,
         child: Text(
-          '$emoji $value',
+          '$emoji $value$valueSuffix',
           style: TextStyle(
             color: accent,
             fontWeight: FontWeight.w900,
@@ -1739,10 +2173,29 @@ class _HudStatCapsule extends StatelessWidget {
   }
 }
 
-class _JumpControl extends StatelessWidget {
+class _JumpControl extends StatefulWidget {
   final VoidCallback onPressed;
 
   const _JumpControl({required this.onPressed});
+
+  @override
+  State<_JumpControl> createState() => _JumpControlState();
+}
+
+class _JumpControlState extends State<_JumpControl> {
+  int? _activePointerId;
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_activePointerId != null) return;
+    _activePointerId = event.pointer;
+    widget.onPressed();
+  }
+
+  void _handlePointerEnd(PointerEvent event) {
+    if (event.pointer == _activePointerId) {
+      _activePointerId = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1755,12 +2208,10 @@ class _JumpControl extends StatelessWidget {
         side: BorderSide(color: Colors.green[800]!, width: 3),
       ),
       child: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => onPressed(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
+        onPointerDown: _handlePointerDown,
+        onPointerUp: _handlePointerEnd,
+        onPointerCancel: _handlePointerEnd,
+        child: SizedBox(
             width: 92,
             height: 92,
             child: Column(
@@ -1782,13 +2233,12 @@ class _JumpControl extends StatelessWidget {
               ],
             ),
           ),
-        ),
       ),
     );
   }
 }
 
-class _HoldControl extends StatelessWidget {
+class _HoldControl extends StatefulWidget {
   final IconData icon;
   final VoidCallback onStart;
   final VoidCallback onStop;
@@ -1800,12 +2250,39 @@ class _HoldControl extends StatelessWidget {
   });
 
   @override
+  State<_HoldControl> createState() => _HoldControlState();
+}
+
+class _HoldControlState extends State<_HoldControl> {
+  int? _activePointerId;
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_activePointerId != null) return;
+    _activePointerId = event.pointer;
+    widget.onStart();
+  }
+
+  void _handlePointerEnd(PointerEvent event) {
+    if (event.pointer == _activePointerId) {
+      _activePointerId = null;
+      widget.onStop();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_activePointerId != null) {
+      widget.onStop();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (_) => onStart(),
-      onPointerUp: (_) => onStop(),
-      onPointerCancel: (_) => onStop(),
+      onPointerDown: _handlePointerDown,
+      onPointerUp: _handlePointerEnd,
+      onPointerCancel: _handlePointerEnd,
       child: Container(
         width: 78,
         height: 78,
@@ -1814,7 +2291,7 @@ class _HoldControl extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: Colors.teal[700]!, width: 3),
         ),
-        child: Icon(icon, color: Colors.teal[800], size: 34),
+        child: Icon(widget.icon, color: Colors.teal[800], size: 34),
       ),
     );
   }
@@ -1849,6 +2326,7 @@ class AdventureQuizDialog extends StatefulWidget {
   final String namaPulau;
   final int initialNyawa;
   final AdventureQuizMode mode;
+  final int? posIndex;
   final List<Map<String, dynamic>>? questions;
   final ValueChanged<int>? onNyawaChanged;
 
@@ -1858,6 +2336,7 @@ class AdventureQuizDialog extends StatefulWidget {
     required this.namaPulau,
     required this.initialNyawa,
     this.mode = AdventureQuizMode.finalGate,
+    this.posIndex,
     this.questions,
     this.onNyawaChanged,
   });
@@ -2085,7 +2564,9 @@ class _AdventureQuizDialogState extends State<AdventureQuizDialog> {
         ? 'Soal ${_index + 1} / ${_questions.length}'
         : 'Ujian Ustadz ${_index + 1} / 9';
     final title = isTreasureChest
-        ? 'Peti Harta Karun'
+        ? (widget.posIndex != null
+            ? 'Pos Ilmu ${widget.posIndex}'
+            : 'Peti Harta Karun')
         : 'Ujian Akhir ${widget.namaPulau}';
     final isLastQuestion = _index == _questions.length - 1;
 
