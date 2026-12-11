@@ -254,113 +254,289 @@ void _handleCoinCollected() {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: ConstrainedBox(
           constraints:
-              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
+              BoxConstraints(maxWidth: 380, maxHeight: maxDialogHeight),
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            child: Column(
+            child: Container(
               key: const ValueKey('adventure-energy-empty-dialog'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  '⚡',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 34),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E7),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: const Color(0xFF5D3A1A),
+                  width: 3.5,
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'ENERGI HABIS! ⚡',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFFE65100),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x66000000),
+                    offset: Offset(0, 6),
+                    blurRadius: 0,
                   ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Energi petualanganmu habis. Istirahat sebentar ya!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, height: 1.35),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        key: const ValueKey('energy-empty-restart'),
-                        onPressed: () {
-                          Navigator.of(dialogContext).pop();
-                          _energyDialogOpen = false;
-                          setState(() => _energy = 5);
-                          _isPaused = false;
-                          _game?.resumeEngine();
-                          _restartIsland();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF43A047),
-                          foregroundColor: Colors.white,
-                          elevation: 4,
-                          shadowColor: const Color(0xFF2E7D32),
-                          minimumSize: const Size(double.infinity, 48),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(
-                                color: Color(0xFF2E7D32), width: 2.5),
-                          ),
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    offset: Offset(0, 10),
+                    blurRadius: 18,
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '⚡',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 34),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'ENERGI HABIS! ⚡',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF5D3A1A),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: const Color(0xFF5D3A1A), width: 1.5),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('🪙 ', style: TextStyle(fontSize: 14)),
+                        Text(
+                          '$_koin',
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w900),
                         ),
-                        child: const Text(
-                          'ULANGI PULAU',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
+                        const SizedBox(width: 16),
+                        const Text('❤️ ', style: TextStyle(fontSize: 14)),
+                        Text(
+                          '$_nyawa',
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w900),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Isi Ulang Energi',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5D3A1A),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _energiDaruratButton(
+                          label: '+1 ⚡ (60 🪙)',
+                          enabled: _koin >= 60,
+                          color: const Color(0xFF2196F3),
+                          onPressed: () => _energiDaruratExchange(
+                            dialogContext: dialogContext,
+                            koin: 60,
+                            nyawa: 0,
+                            energi: 1,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        key: const ValueKey('energy-empty-exit'),
-                        onPressed: () {
-                          Navigator.of(dialogContext).pop();
-                          _energyDialogOpen = false;
-                          _returnToMap();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF9800),
-                          foregroundColor: Colors.white,
-                          elevation: 4,
-                          shadowColor: const Color(0xFFE65100),
-                          minimumSize: const Size(double.infinity, 48),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(
-                                color: Color(0xFFE65100), width: 2.5),
-                          ),
-                        ),
-                        child: const Text(
-                          'KELUAR',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _energiDaruratButton(
+                          label: '+1 ⚡ (4 ❤️)',
+                          enabled: _nyawa >= 5,
+                          color: const Color(0xFF009688),
+                          onPressed: () => _energiDaruratExchange(
+                            dialogContext: dialogContext,
+                            koin: 0,
+                            nyawa: 4,
+                            energi: 1,
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _energiDaruratButton(
+                          label: '+3 ⚡ (180 🪙)',
+                          enabled: _koin >= 180,
+                          color: const Color(0xFF2196F3),
+                          onPressed: () => _energiDaruratExchange(
+                            dialogContext: dialogContext,
+                            koin: 180,
+                            nyawa: 0,
+                            energi: 3,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _energiDaruratButton(
+                          label: '+3 ⚡ (10 ❤️)',
+                          enabled: _nyawa >= 11,
+                          color: const Color(0xFF009688),
+                          onPressed: () => _energiDaruratExchange(
+                            dialogContext: dialogContext,
+                            koin: 0,
+                            nyawa: 10,
+                            energi: 3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          key: const ValueKey('energy-empty-restart'),
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            _energyDialogOpen = false;
+                            setState(() => _energy = 5);
+                            _isPaused = false;
+                            _game?.resumeEngine();
+                            _restartIsland();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF4CAF50),
+                            foregroundColor: Colors.white,
+                            elevation: 4,
+                            shadowColor: const Color(0xFF2E7D32),
+                            minimumSize: const Size(double.infinity, 48),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: const BorderSide(
+                                  color: Color(0xFF2E7D32), width: 2.5),
+                            ),
+                          ),
+                          child: const Text(
+                            'MULAI ULANG',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          key: const ValueKey('energy-empty-exit'),
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            _energyDialogOpen = false;
+                            _returnToMap();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFE53935),
+                            foregroundColor: Colors.white,
+                            elevation: 4,
+                            shadowColor: const Color(0xFFC23B2A),
+                            minimumSize: const Size(double.infinity, 48),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: const BorderSide(
+                                  color: Color(0xFFC23B2A), width: 2.5),
+                            ),
+                          ),
+                          child: const Text(
+                            'KELUAR',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
     _energyDialogOpen = false;
+  }
+
+  Future<void> _energiDaruratExchange({
+    required BuildContext dialogContext,
+    required int koin,
+    required int nyawa,
+    required int energi,
+  }) async {
+    Navigator.of(dialogContext).pop();
+    _energyDialogOpen = false;
+    if (!mounted) return;
+    setState(() {
+      _koin = (_koin - koin).clamp(0, 100000);
+      _nyawa = (_nyawa - nyawa).clamp(0, 5);
+      _energy = (_energy + energi).clamp(0, 5);
+    });
+    await _storage.setKoin(_koin);
+    await _storage.setNyawa(_nyawa);
+    if (!mounted) return;
+    _isPaused = false;
+    _game?.resumeEngine();
+  }
+
+  Widget _energiDaruratButton({
+    required String label,
+    required bool enabled,
+    required Color color,
+    required VoidCallback onPressed,
+  }) {
+    return ElevatedButton(
+      onPressed: enabled ? onPressed : null,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: enabled ? color : Colors.grey.shade400,
+        foregroundColor: enabled ? Colors.white : Colors.grey.shade700,
+        elevation: enabled ? 4 : 0,
+        shadowColor: color.withValues(alpha: 0.35),
+        minimumSize: const Size(double.infinity, 48),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: enabled ? color : Colors.grey.shade500,
+            width: 2,
+          ),
+        ),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
   }
 
   void _handleCountdownTick() {
