@@ -13,58 +13,75 @@ class _TokoScreenState extends State<TokoScreen> {
   final StorageService _storage = StorageService();
   int _koin = StorageService.defaultKoin;
   int _nyawa = StorageService.defaultNyawa;
+  int _tabunganEnergi = 0;
   bool _buying = false;
 
-  static const _packages = [
-    _LifePackage(
-      id: 1,
-      lives: 1,
-      price: 30,
-      tag: '',
-      gradient: [Color(0xFF55C7AE), Color(0xFF269B87)],
-      shadowColor: Color(0xFF176B5D),
-    ),
-    _LifePackage(
-      id: 2,
-      lives: 3,
-      price: 80,
-      tag: 'Hemat!',
-      gradient: [Color(0xFF72BEEF), Color(0xFF3B8FC9)],
-      shadowColor: Color(0xFF245F8B),
-    ),
-    _LifePackage(
-      id: 3,
-      lives: 5,
-      price: 120,
-      tag: 'Favorit!',
-      gradient: [Color(0xFFBE96F7), Color(0xFF8C5BD7)],
-      shadowColor: Color(0xFF59389B),
-    ),
-    _LifePackage(
-      id: 4,
-      lives: 10,
-      price: 220,
-      tag: 'Lebih Hemat!',
-      gradient: [Color(0xFF4DD6B5), Color(0xFF168A78)],
-      shadowColor: Color(0xFF0C6658),
-    ),
-    _LifePackage(
-      id: 5,
-      lives: 15,
-      price: 300,
-      tag: 'Hemat Maksimal!',
-      gradient: [Color(0xFFFFB86B), Color(0xFFE67E22)],
-      shadowColor: Color(0xFFA85B16),
-    ),
-    _LifePackage(
-      id: 6,
-      lives: 20,
-      price: 380,
-      tag: '',
-      gradient: [Color(0xFFFF8FA3), Color(0xFFD64565)],
-      shadowColor: Color(0xFF9F2947),
-    ),
+  static const _results = <String>[
+    '+1 ❤️ Nyawa',
+    '+3 ❤️ Nyawa',
+    '+5 ❤️ Nyawa',
+    '+10 ❤️ Nyawa',
+    '+1 ⚡ Energi Cadangan',
+    '+3 ⚡ Energi Cadangan',
+    '+5 ⚡ Energi Cadangan',
+    '+1 ⚡ Energi Cadangan',
+    '+3 ⚡ Energi Cadangan',
+    '+2 ❤️ Nyawa',
   ];
+
+  static const _prices = <String>[
+    '20 🪙',
+    '50 🪙',
+    '80 🪙',
+    '150 🪙',
+    '50 🪙',
+    '130 🪙',
+    '210 🪙',
+    '3 ❤️',
+    '8 ❤️',
+    '1 ⚡',
+  ];
+
+  static const _hemat = <String>[
+    '',
+    'HEMAT',
+    'HEMAT',
+    'SUPER HEMAT',
+    '',
+    'HEMAT',
+    'SUPER HEMAT',
+    '',
+    'HEMAT',
+    'Tukar Balik',
+  ];
+
+  static const _cardColors = <Color>[
+    Color(0xFFB3E5FC), // biru langit
+    Color(0xFFC8E6C9), // hijau mint
+    Color(0xFFFFF9C4), // kuning hangat
+    Color(0xFFF8BBD0), // merah muda
+    Color(0xFFE1BEE7), // ungu lavender
+    Color(0xFFFFE0B2), // oranye cerah
+    Color(0xFFFFCDD2), // merah lembut
+    Color(0xFFDCEDC8), // lime lembut
+    Color(0xFFD7CCC8), // coklat muda
+    Color(0xFFCFD8DC), // biru abu
+  ];
+
+  static const _borderColors = <Color>[
+    Color(0xFF0288D1),
+    Color(0xFF388E3C),
+    Color(0xFFF9A825),
+    Color(0xFFD81B60),
+    Color(0xFF8E24AA),
+    Color(0xFFEF6C00),
+    Color(0xFFC62828),
+    Color(0xFF689F38),
+    Color(0xFF6D4C41),
+    Color(0xFF546E7A),
+  ];
+
+  static Color _borderForIndex(int i) => _borderColors[i];
 
   @override
   void initState() {
@@ -75,42 +92,125 @@ class _TokoScreenState extends State<TokoScreen> {
   Future<void> _loadWallet() async {
     final koin = await _storage.getKoin();
     final nyawa = await _storage.getNyawa();
+    final tabungan = await _storage.getTabunganEnergi();
     if (!mounted) return;
     setState(() {
       _koin = koin;
       _nyawa = nyawa;
+      _tabunganEnergi = tabungan;
     });
   }
 
-  Future<void> _buyPackage(_LifePackage package) async {
+  bool _enabled(int index) {
+    switch (index) {
+      case 0:
+        return _koin >= 20;
+      case 1:
+        return _koin >= 50;
+      case 2:
+        return _koin >= 80;
+      case 3:
+        return _koin >= 150;
+      case 4:
+        return _koin >= 50;
+      case 5:
+        return _koin >= 130;
+      case 6:
+        return _koin >= 210;
+      case 7:
+        return _nyawa >= 4;
+      case 8:
+        return _nyawa >= 9;
+      case 9:
+        return _tabunganEnergi >= 1;
+      default:
+        return false;
+    }
+  }
+
+  Future<void> _buy(int index) async {
     if (_buying) return;
-    setState(() => _buying = true);
-
-    final purchased = await _storage.beliNyawaDenganKoin(
-      hargaKoin: package.price,
-      jumlahNyawa: package.lives,
-    );
-    if (!mounted) return;
-    setState(() => _buying = false);
-
-    if (!purchased) {
-      await _showInsufficientCoinsDialog(package);
+    if (!_enabled(index)) {
+      await _showInsufficientDialog();
       return;
     }
-
+    setState(() => _buying = true);
+    switch (index) {
+      case 0:
+        _koin -= 20;
+        _nyawa += 1;
+        break;
+      case 1:
+        _koin -= 50;
+        _nyawa += 3;
+        break;
+      case 2:
+        _koin -= 80;
+        _nyawa += 5;
+        break;
+      case 3:
+        _koin -= 150;
+        _nyawa += 10;
+        break;
+      case 4:
+        _koin -= 50;
+        _tabunganEnergi += 1;
+        break;
+      case 5:
+        _koin -= 130;
+        _tabunganEnergi += 3;
+        break;
+      case 6:
+        _koin -= 210;
+        _tabunganEnergi += 5;
+        break;
+      case 7:
+        _nyawa -= 3;
+        _tabunganEnergi += 1;
+        break;
+      case 8:
+        _nyawa -= 8;
+        _tabunganEnergi += 3;
+        break;
+      case 9:
+        _tabunganEnergi -= 1;
+        _nyawa += 2;
+        break;
+    }
+    await _storage.setKoin(_koin);
+    await _storage.setNyawa(_nyawa);
+    await _storage.setTabunganEnergi(_tabunganEnergi);
+    if (!mounted) return;
+    setState(() => _buying = false);
     await _loadWallet();
     if (!mounted) return;
+    await _showSuccessDialog(index);
+  }
+
+  Future<void> _showSuccessDialog(int index) async {
+    final labels = <String>[
+      'Nyawamu bertambah 1!',
+      'Nyawamu bertambah 3!',
+      'Nyawamu bertambah 5!',
+      'Nyawamu bertambah 10!',
+      'Tabungan Energimu bertambah 1!',
+      'Tabungan Energimu bertambah 3!',
+      'Tabungan Energimu bertambah 5!',
+      'Tabungan Energimu bertambah 1!',
+      'Tabungan Energimu bertambah 3!',
+      'Nyawamu bertambah 2!',
+    ];
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
-          '🎉 Berhasil membeli Nyawa!',
+          '🎉 Berhasil!',
           textAlign: TextAlign.center,
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         content: Text(
-          'Nyawamu bertambah ${package.lives}. Terus semangat bertualang!',
+          labels[index],
           textAlign: TextAlign.center,
         ),
         actions: [
@@ -132,14 +232,14 @@ class _TokoScreenState extends State<TokoScreen> {
     );
   }
 
-  Future<void> _showInsufficientCoinsDialog(_LifePackage package) async {
-    return showDialog<void>(
+  Future<void> _showInsufficientDialog() async {
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('shop-insufficient-coins-dialog'),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
-          'Opss! Koin Tidak Cukup',
+          'Opss! Saldo Tidak Cukup',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 20,
@@ -147,51 +247,14 @@ class _TokoScreenState extends State<TokoScreen> {
             color: Color(0xFF8B6914),
           ),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.amber[100],
-                border: Border.all(color: Colors.amber[600]!, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.amber.withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.monetization_on_rounded,
-                size: 40,
-                color: Color(0xFF8B6914),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Kumpulkan koin dari petualangan dulu ya! 🪙',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF5D4E37),
-              ),
-            ),
-          ],
+        content: const Text(
+          'Kumpulkan koin/nyawa/energi dari petualangan dulu ya! 🪙❤️⚡',
+          textAlign: TextAlign.center,
         ),
         actions: [
           Center(
             child: TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
               child: const Text(
                 'Mengerti',
                 style: TextStyle(
@@ -232,7 +295,7 @@ class _TokoScreenState extends State<TokoScreen> {
                     children: [
                       IconButton(
                         key: const ValueKey('shop-back'),
-                        icon: Icon(Icons.arrow_back_rounded),
+                        icon: const Icon(Icons.arrow_back_rounded),
                         tooltip: 'Kembali',
                         color: const Color(0xFF355C55),
                         onPressed: () => Navigator.pop(context),
@@ -240,7 +303,7 @@ class _TokoScreenState extends State<TokoScreen> {
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Text(
-                          'Toko Nyawa',
+                          'Toko',
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
@@ -248,85 +311,47 @@ class _TokoScreenState extends State<TokoScreen> {
                           ),
                         ),
                       ),
-                      WalletStatsRow(
-                        coinsKey: const ValueKey('shop-coins'),
-                        livesKey: const ValueKey('shop-lives'),
-                        coins: _koin,
-                        lives: _nyawa,
+                      _HeaderSaldo(
+                        koin: _koin,
+                        nyawa: _nyawa,
+                        tabunganEnergi: _tabunganEnergi,
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final compact = constraints.maxHeight < 360;
-                        final cardWidth =
-                            constraints.maxWidth < 560 ? 160.0 : 180.0;
-                        final maxCardHeight = compact ? 230.0 : 270.0;
-                        final cardHeight =
-                            (constraints.maxHeight - (compact ? 8 : 64))
-                                .clamp(160.0, maxCardHeight)
-                                .toDouble();
-                        return Column(
-                          children: [
-                            if (!compact) ...[
-                              const Text(
-                                'Pilih paket nyawa favoritmu!',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF244B43),
-                                ),
+                    child: Center(
+                      child: SizedBox(
+                        height: 185,
+                        child: ListView.separated(
+                          key: const ValueKey('shop-package-list'),
+                          scrollDirection: Axis.horizontal,
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 8),
+                          itemCount: _results.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 14),
+                          itemBuilder: (_, index) {
+                            return SizedBox(
+                              width: 145,
+                              child: _TokoCard(
+                                key: ValueKey('shop-package-${index + 1}'),
+                                result: _results[index],
+                                price: _prices[index],
+                                color: _cardColors[index],
+                                borderColor: _borderForIndex(index),
+                                tag: _hemat[index],
+                                enabled: _enabled(index) && !_buying,
+                                onTap: () => _buy(index),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Geser ke samping untuk pilihan lainnya',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF52766F),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            Expanded(
-                              child: ListView.separated(
-                                key: const ValueKey('shop-package-list'),
-                                scrollDirection: Axis.horizontal,
-                                physics: const ClampingScrollPhysics(),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: compact ? 12 : 20,
-                                  vertical: compact ? 4 : 8,
-                                ),
-                                itemCount: _packages.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(width: 14),
-                                itemBuilder: (_, index) {
-                                  final package = _packages[index];
-                                  return Center(
-                                    child: SizedBox(
-                                      width: cardWidth,
-                                      height: cardHeight,
-                                      child: _PackageCard(
-                                        key: ValueKey(
-                                          'shop-package-${package.id}',
-                                        ),
-                                        package: package,
-                                        compact: compact,
-                                        enabled: !_buying,
-                                        onTap: () => _buyPackage(package),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -337,146 +362,191 @@ class _TokoScreenState extends State<TokoScreen> {
   }
 }
 
-class _PackageCard extends StatefulWidget {
-  final _LifePackage package;
-  final bool compact;
+class _HeaderSaldo extends StatelessWidget {
+  final int koin;
+  final int nyawa;
+  final int tabunganEnergi;
+
+  const _HeaderSaldo({
+    required this.koin,
+    required this.nyawa,
+    required this.tabunganEnergi,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Capsule(symbol: '🪙', value: '$koin', color: const Color(0xFFB7791F)),
+        const SizedBox(width: 6),
+        _Capsule(symbol: '❤️', value: '$nyawa', color: const Color(0xFFD64545)),
+        const SizedBox(width: 6),
+        _Capsule(
+            symbol: '⚡', value: '$tabunganEnergi', color: const Color(0xFFF9A825)),
+      ],
+    );
+  }
+}
+
+class _Capsule extends StatelessWidget {
+  final String symbol;
+  final String value;
+  final Color color;
+
+  const _Capsule({
+    required this.symbol,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.16),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(symbol, style: const TextStyle(fontSize: 14)),
+          const SizedBox(width: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF244B43),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TokoCard extends StatelessWidget {
+  final String result;
+  final String price;
+  final Color color;
+  final Color borderColor;
+  final String tag;
   final bool enabled;
   final VoidCallback onTap;
 
-  const _PackageCard({
+  const _TokoCard({
     super.key,
-    required this.package,
-    required this.compact,
+    required this.result,
+    required this.price,
+    required this.color,
+    required this.borderColor,
+    required this.tag,
     required this.enabled,
     required this.onTap,
   });
 
   @override
-  State<_PackageCard> createState() => _PackageCardState();
-}
-
-class _PackageCardState extends State<_PackageCard> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (!widget.enabled || _pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final package = widget.package;
-    return GestureDetector(
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      onTap: widget.enabled ? widget.onTap : null,
-      child: AnimatedScale(
-        scale: _pressed ? 0.94 : 1,
-        duration: _pressed
-            ? const Duration(milliseconds: 70)
-            : const Duration(milliseconds: 240),
-        curve: Curves.elasticOut,
-        child: Opacity(
-          opacity: widget.enabled ? 1 : 0.65,
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Material(
+        color: color,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(22),
           child: Container(
-            padding: EdgeInsets.all(widget.compact ? 10 : 14),
+            padding: const EdgeInsets.fromLTRB(10, 26, 10, 10),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: package.gradient,
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(22),
               border: Border(
-                bottom: BorderSide(color: package.shadowColor, width: 7),
+                bottom: BorderSide(color: borderColor, width: 6),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: package.shadowColor.withValues(alpha: 0.32),
-                  blurRadius: 5,
-                  offset: const Offset(0, 9),
+                  color: borderColor.withValues(alpha: 0.3),
+                  blurRadius: 6,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Stack(
               children: [
-                if (package.tag.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      package.tag,
-                      style: TextStyle(
-                        fontSize: widget.compact ? 9 : 11,
-                        fontWeight: FontWeight.w900,
-                        color: package.shadowColor,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: widget.compact ? 4 : 8),
-                ],
-                Container(
-                  width: widget.compact ? 46 : 60,
-                  height: widget.compact ? 46 : 60,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.favorite_rounded,
-                    color: Colors.white,
-                    size: widget.compact ? 28 : 38,
-                  ),
-                ),
-                SizedBox(height: widget.compact ? 6 : 10),
-                Text(
-                  '+${package.lives} ❤️ Nyawa',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: widget.compact ? 12 : 16,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: widget.compact ? 4 : 6),
-                Text(
-                  '${package.price} 🪙 Koin',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: widget.compact ? 10 : 13,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-                const Spacer(),
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    onTap: widget.enabled ? widget.onTap : null,
-                    borderRadius: BorderRadius.circular(14),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: widget.compact ? 8 : 12,
-                        vertical: widget.compact ? 7 : 8,
-                      ),
-                      child: Text(
-                        'Tukar',
-                        style: TextStyle(
-                          fontSize: widget.compact ? 10 : 11,
-                          fontWeight: FontWeight.w900,
-                          color: package.shadowColor,
+                if (tag.isNotEmpty)
+                  Positioned(
+                    top: 4,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w900,
+                            color: borderColor,
+                          ),
                         ),
                       ),
                     ),
+                  ),
+                SizedBox.expand(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        result,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF4E342E),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        price,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF4E342E),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'Tukar',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: borderColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -494,6 +564,7 @@ class WalletStatsRow extends StatelessWidget {
   final Key? coinsKey;
   final Key? livesKey;
   final double spacing;
+  final int? tabunganEnergi;
 
   const WalletStatsRow({
     super.key,
@@ -502,6 +573,7 @@ class WalletStatsRow extends StatelessWidget {
     this.coinsKey,
     this.livesKey,
     this.spacing = 8,
+    this.tabunganEnergi,
   });
 
   @override
@@ -522,6 +594,14 @@ class WalletStatsRow extends StatelessWidget {
           value: '$lives',
           color: const Color(0xFFD64545),
         ),
+        if (tabunganEnergi != null) ...[
+          SizedBox(width: spacing),
+          _WalletCapsule(
+            symbol: '⚡',
+            value: '$tabunganEnergi',
+            color: const Color(0xFFF9A825),
+          ),
+        ],
       ],
     );
   }
@@ -571,22 +651,4 @@ class _WalletCapsule extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LifePackage {
-  final int id;
-  final int lives;
-  final int price;
-  final String tag;
-  final List<Color> gradient;
-  final Color shadowColor;
-
-  const _LifePackage({
-    required this.id,
-    required this.lives,
-    required this.price,
-    required this.tag,
-    required this.gradient,
-    required this.shadowColor,
-  });
 }

@@ -31,9 +31,9 @@ class BankSoal {
   ];
 
   static const List<String> badgeNames = [
-    'Santri Ahli\nAqidah',
+    'Ahli\nAqidah',
     'Ahli Thaharah\n& Bersuci',
-    'Santri Taat\nShalat',
+    'Taat\nShalat',
     'Peduli Fardhu\nKifayah',
     'Dermawan\nTaat Zakat',
     'Pejuang Puasa\nRamadhan',

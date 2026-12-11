@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/storage_service.dart';
+import '../widgets/panduan_bermain_dialog.dart';
 import 'belajar_screen.dart';
 import 'lencana_screen.dart';
 import 'peta_screen.dart';
@@ -19,10 +20,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final StorageService _storage = StorageService();
-  String nama = 'Santri';
+  String nama = 'Pemain';
   String avatarAsset = 'assets/images/avatar_zaid.png';
   int koin = StorageService.defaultKoin;
   int nyawa = StorageService.defaultNyawa;
+  int tabunganEnergi = 0;
   int jumlahLencanaTerbuka = 0;
 
   @override
@@ -36,16 +38,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final avatar = await _storage.getAvatar();
     final savedKoin = await _storage.getKoin();
     final savedNyawa = await _storage.getNyawa();
+    final savedTabungan = await _storage.getTabunganEnergi();
     final badges = await _storage.getLencana();
     if (!mounted) return;
 
     setState(() {
-      nama = savedNama.isEmpty ? 'Santri' : savedNama;
+      nama = savedNama.isEmpty ? 'Pemain' : savedNama;
       avatarAsset = avatar == 'aisyah'
           ? 'assets/images/avatar_aisyah.png'
           : 'assets/images/avatar_zaid.png';
       koin = savedKoin;
       nyawa = savedNyawa;
+      tabunganEnergi = savedTabungan;
       jumlahLencanaTerbuka = StorageService.activeIslandIds
           .where((pulauId) => badges[pulauId - 1])
           .length;
@@ -124,12 +128,17 @@ class _HomeScreenState extends State<HomeScreen> {
               avatarAsset: avatarAsset,
               koin: koin,
               nyawa: nyawa,
+              tabunganEnergi: tabunganEnergi,
               onAvatarTap: _openProfileSummary,
               onSettingsTap: () => _open(const SettingsScreen()),
               onBelajarTap: () => _open(const BelajarScreen()),
               onPetaTap: () => _open(const PetaScreen()),
               onLencanaTap: () => _open(const LencanaScreen()),
               onTokoTap: () => _open(const TokoScreen()),
+              onPanduanTap: () => showDialog(
+                context: context,
+                builder: (_) => const PanduanBermainDialog(),
+              ),
             ),
           ),
         ],
@@ -143,8 +152,10 @@ class _HomeContent extends StatelessWidget {
   final String avatarAsset;
   final int koin;
   final int nyawa;
+  final int tabunganEnergi;
   final VoidCallback onAvatarTap;
   final VoidCallback onSettingsTap;
+  final VoidCallback onPanduanTap;
   final VoidCallback onBelajarTap;
   final VoidCallback onPetaTap;
   final VoidCallback onLencanaTap;
@@ -155,8 +166,10 @@ class _HomeContent extends StatelessWidget {
     required this.avatarAsset,
     required this.koin,
     required this.nyawa,
+    required this.tabunganEnergi,
     required this.onAvatarTap,
     required this.onSettingsTap,
+    required this.onPanduanTap,
     required this.onBelajarTap,
     required this.onPetaTap,
     required this.onLencanaTap,
@@ -198,6 +211,7 @@ class _HomeContent extends StatelessWidget {
                           livesKey: const ValueKey('home-lives'),
                           coins: koin,
                           lives: nyawa,
+                          tabunganEnergi: tabunganEnergi,
                         ),
                         const SizedBox(width: 8),
                         _CircleButton(
@@ -205,6 +219,15 @@ class _HomeContent extends StatelessWidget {
                           icon: Icons.settings_rounded,
                           tooltip: 'Profil & Pengaturan',
                           onTap: onSettingsTap,
+                        ),
+                        const SizedBox(width: 8),
+                        _CircleButton(
+                          key: const ValueKey('home-panduan'),
+                          icon: Icons.help_outline_rounded,
+                          tooltip: 'Panduan Bermain',
+                          onTap: onPanduanTap,
+                          color: const Color(0xFF2196F3),
+                          iconColor: Colors.white,
                         ),
                       ],
                     ),
@@ -378,18 +401,22 @@ class _CircleButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
+  final Color color;
+  final Color iconColor;
 
   const _CircleButton(
       {super.key,
       required this.icon,
       required this.tooltip,
-      required this.onTap});
+      required this.onTap,
+      this.color = const Color(0xFFFFD54F),
+      this.iconColor = const Color(0xFF355C55)});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: color,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -399,7 +426,7 @@ class _CircleButton extends StatelessWidget {
         ],
       ),
       child: IconButton(
-          icon: Icon(icon, color: const Color(0xFF355C55)),
+          icon: Icon(icon, color: iconColor),
           tooltip: tooltip,
           onPressed: onTap),
     );

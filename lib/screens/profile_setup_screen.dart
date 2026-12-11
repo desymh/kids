@@ -422,7 +422,7 @@ class ProfileSummaryTab extends StatelessWidget {
             child: Column(
               children: [
                 const Text(
-                  'Profil Santri',
+                  'Profil',
                   style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w900,

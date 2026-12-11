@@ -98,8 +98,13 @@ class _AdventureScreenState extends State<AdventureScreen> {
   int _koin = StorageService.defaultKoin;
   int _nyawa = StorageService.defaultNyawa;
   int _energy = 5;
+  int _tabunganEnergi = 0;
   String _avatar = 'zaid';
   int _pendingCoinSaves = 0;
+  // Hasil evaluasi 6 Pos (18 soal) untuk alur bintang vs kunci gerbang.
+  int _posStars = 0;
+  int _posTotalBenar = 0;
+  int _posSkor = 0;
   bool _showingQuiz = false;
   bool _quizDialogVisible = false;
   bool _returningToMap = false;
@@ -112,7 +117,8 @@ class _AdventureScreenState extends State<AdventureScreen> {
   bool _gatePuzzleDialogOpen = false;
   bool _showStartOverlay = true;
   late int _remainingSeconds;
-  late Timer _countdownTimer;
+  late Timer _timer;
+  bool _isGameOver = false;
 
   int get _displayPulauId => ProgressionFSM.displayIslandNumber(widget.pulauId);
 
@@ -130,10 +136,10 @@ class _AdventureScreenState extends State<AdventureScreen> {
     ]));
     _loadAdventureSession();
     _remainingSeconds = math.max(1, widget.timeLimit.inSeconds);
-    _countdownTimer = Timer.periodic(
+    _timer = Timer.periodic(
       const Duration(seconds: 1),
       (_) {
-        if (!_isGameStarted || _isPaused || !mounted) return;
+        if (!_isGameStarted || _isPaused || _isGameOver || !mounted) return;
         _handleCountdownTick();
       },
     );
@@ -186,6 +192,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
         obstaclesEnabled: widget.obstaclesEnabled,
       );
     });
+    _game?.energy = _energy;
     if (!_isGameStarted) {
       _game?.pauseEngine();
     }
@@ -193,7 +200,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
 
   @override
   void dispose() {
-    _countdownTimer.cancel();
+    _timer.cancel();
     _game?.stopMoving();
     super.dispose();
   }
@@ -201,10 +208,12 @@ class _AdventureScreenState extends State<AdventureScreen> {
   Future<void> _loadWallet() async {
     final koin = await _storage.getKoin();
     final nyawa = await _storage.getNyawa();
+    final tabungan = await _storage.getTabunganEnergi();
     if (!mounted) return;
     setState(() {
       _koin = koin + _pendingCoinSaves;
       _nyawa = nyawa;
+      _tabunganEnergi = tabungan;
     });
   }
 
@@ -228,6 +237,7 @@ void _handleCoinCollected() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _returningToMap) return;
       setState(() => _energy = (_energy - 1).clamp(0, 5));
+      _game?.energy = _energy;
       if (_energy <= 0 && !_energyDialogOpen) {
         _game?.pauseEngine();
         _isPaused = true;
@@ -241,6 +251,7 @@ void _handleCoinCollected() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() => _energy = (_energy + 1).clamp(0, 5));
+      _game?.energy = _energy;
     });
   }
 
@@ -249,6 +260,21 @@ void _handleCoinCollected() {
     _energyDialogOpen = true;
     _game?.pauseEngine();
     _isPaused = true;
+    final tabungan = await _storage.getTabunganEnergi();
+    if (!mounted) {
+      _energyDialogOpen = false;
+      return;
+    }
+    if (tabungan > 0) {
+      await _showEnergyCadanganDialog(tabungan);
+    } else {
+      await _showEnergyDaruratDialog();
+    }
+    _energyDialogOpen = false;
+  }
+
+  Future<void> _showEnergyCadanganDialog(int tabungan) async {
+    final ambil = tabungan >= 5 ? 5 : tabungan;
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
@@ -256,93 +282,243 @@ void _handleCoinCollected() {
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: ConstrainedBox(
           constraints:
-              BoxConstraints(maxWidth: 380, maxHeight: maxDialogHeight),
+              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Container(
-              key: const ValueKey('adventure-energy-empty-dialog'),
+              key: const ValueKey('adventure-energy-cadangan-dialog'),
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E7),
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: const Color(0xFF5D3A1A),
-                  width: 3.5,
+                  width: 3,
                 ),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x66000000),
-                    offset: Offset(0, 6),
+                    offset: Offset(0, 5),
                     blurRadius: 0,
                   ),
                   BoxShadow(
                     color: Color(0x33000000),
-                    offset: Offset(0, 10),
-                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                    blurRadius: 14,
                   ),
                 ],
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    '⚡',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 34),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        '⚡',
+                        style: TextStyle(fontSize: 34),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'ENERGI HABIS!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF5D3A1A),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'ENERGI HABIS! ⚡',
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tabungan Energi: $tabungan ⚡',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                       color: Color(0xFF5D3A1A),
                     ),
                   ),
                   const SizedBox(height: 10),
+                  ElevatedButton(
+                    key: const ValueKey('energy-cadangan-use'),
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      final ambilNow = ambil;
+                      final newTabungan = (tabungan - ambilNow).clamp(0, 100000);
+                      await _storage.setTabunganEnergi(newTabungan);
+                      if (!mounted) return;
+                      setState(() {
+                        _energy = (_energy + ambilNow).clamp(0, 5);
+                        _tabunganEnergi = newTabungan;
+                      });
+                      _game?.energy = _energy;
+                      _energyDialogOpen = false;
+                      _isPaused = false;
+                      _game?.resumeEngine();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4CAF50),
+                      foregroundColor: Colors.white,
+                      elevation: 4,
+                      shadowColor: const Color(0xFF2E7D32),
+                      minimumSize: const Size(double.infinity, 44),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(
+                            color: Color(0xFF2E7D32), width: 2.5),
+                      ),
+                    ),
+                    child: Text(
+                      'GUNAKAN CADANGAN (+$ambil ⚡)',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    key: const ValueKey('energy-cadangan-exit'),
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                      _energyDialogOpen = false;
+                      _returnToMap();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE53935),
+                      foregroundColor: Colors.white,
+                      elevation: 4,
+                      shadowColor: const Color(0xFFC23B2A),
+                      minimumSize: const Size(double.infinity, 44),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(
+                            color: Color(0xFFC23B2A), width: 2.5),
+                      ),
+                    ),
+                    child: const Text(
+                      'KELUAR',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEnergyDaruratDialog() async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Container(
+              key: const ValueKey('adventure-energy-empty-dialog'),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E7),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: const Color(0xFF5D3A1A),
+                  width: 3,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x66000000),
+                    offset: Offset(0, 5),
+                    blurRadius: 0,
+                  ),
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    offset: Offset(0, 8),
+                    blurRadius: 14,
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        '⚡',
+                        style: TextStyle(fontSize: 34),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'ENERGI HABIS!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF5D3A1A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                        horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                           color: const Color(0xFF5D3A1A), width: 1.5),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('🪙 ', style: TextStyle(fontSize: 14)),
+                        const Text('🪙 ', style: TextStyle(fontSize: 12)),
                         Text(
                           '$_koin',
                           style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w900),
+                              fontSize: 12, fontWeight: FontWeight.w900),
                         ),
-                        const SizedBox(width: 16),
-                        const Text('❤️ ', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 14),
+                        const Text('❤️ ', style: TextStyle(fontSize: 12)),
                         Text(
                           '$_nyawa',
                           style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w900),
+                              fontSize: 12, fontWeight: FontWeight.w900),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   const Text(
                     'Isi Ulang Energi',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF5D3A1A),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
@@ -358,7 +534,7 @@ void _handleCoinCollected() {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: _energiDaruratButton(
                           label: '+1 ⚡ (4 ❤️)',
@@ -374,7 +550,7 @@ void _handleCoinCollected() {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
@@ -390,7 +566,7 @@ void _handleCoinCollected() {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: _energiDaruratButton(
                           label: '+3 ⚡ (10 ❤️)',
@@ -406,7 +582,7 @@ void _handleCoinCollected() {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
@@ -416,6 +592,7 @@ void _handleCoinCollected() {
                             Navigator.of(dialogContext).pop();
                             _energyDialogOpen = false;
                             setState(() => _energy = 5);
+                            _game?.energy = 5;
                             _isPaused = false;
                             _game?.resumeEngine();
                             _restartIsland();
@@ -425,8 +602,8 @@ void _handleCoinCollected() {
                             foregroundColor: Colors.white,
                             elevation: 4,
                             shadowColor: const Color(0xFF2E7D32),
-                            minimumSize: const Size(double.infinity, 48),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            minimumSize: const Size(double.infinity, 40),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                               side: const BorderSide(
@@ -436,13 +613,13 @@ void _handleCoinCollected() {
                           child: const Text(
                             'MULAI ULANG',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton(
                           key: const ValueKey('energy-empty-exit'),
@@ -456,8 +633,8 @@ void _handleCoinCollected() {
                             foregroundColor: Colors.white,
                             elevation: 4,
                             shadowColor: const Color(0xFFC23B2A),
-                            minimumSize: const Size(double.infinity, 48),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            minimumSize: const Size(double.infinity, 40),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                               side: const BorderSide(
@@ -467,7 +644,7 @@ void _handleCoinCollected() {
                           child: const Text(
                             'KELUAR',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -499,6 +676,7 @@ void _handleCoinCollected() {
       _nyawa = (_nyawa - nyawa).clamp(0, 5);
       _energy = (_energy + energi).clamp(0, 5);
     });
+    _game?.energy = _energy;
     await _storage.setKoin(_koin);
     await _storage.setNyawa(_nyawa);
     if (!mounted) return;
@@ -519,8 +697,8 @@ void _handleCoinCollected() {
         foregroundColor: enabled ? Colors.white : Colors.grey.shade700,
         elevation: enabled ? 4 : 0,
         shadowColor: color.withValues(alpha: 0.35),
-        minimumSize: const Size(double.infinity, 48),
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        minimumSize: const Size(double.infinity, 40),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
@@ -532,7 +710,7 @@ void _handleCoinCollected() {
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 14,
+          fontSize: 12,
           fontWeight: FontWeight.w900,
         ),
       ),
@@ -540,13 +718,13 @@ void _handleCoinCollected() {
   }
 
   void _handleCountdownTick() {
-    if (_game == null ||
-        !_isGameStarted ||
-        _isPaused ||
-        !mounted ||
-        _timerExpired ||
-        _returningToMap ||
-        _game!.fsm.gateState == GateState.unlocked) {
+        if (_game == null ||
+            !_isGameStarted ||
+            _isPaused ||
+            _isGameOver || !mounted ||
+            _timerExpired ||
+            _returningToMap ||
+            _game!.fsm.gateState == GateState.unlocked) {
       return;
     }
     final next = _remainingSeconds - 1;
@@ -562,8 +740,9 @@ void _handleCoinCollected() {
       return;
     }
     _timerExpired = true;
+    _isGameOver = true;
     _returningToMap = true;
-    _countdownTimer.cancel();
+    _timer.cancel();
     _game!.stopMoving();
     _game!.pauseEngine();
 
@@ -688,17 +867,20 @@ void _handleCoinCollected() {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: ElevatedButton(
-                            key: const ValueKey('timeout-exit'),
-                            onPressed: () {
-                              Navigator.of(dialogContext).pop();
-                              if (mounted &&
-                                  Navigator.of(context).canPop()) {
-                                Navigator.of(context).pop();
-                              } else if (mounted) {
-                                _returnToMap();
-                              }
-                            },
+                        child: ElevatedButton(
+                          key: const ValueKey('timeout-exit'),
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            if (mounted &&
+                                Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            } else if (mounted) {
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute(
+                                    builder: (_) => const PetaScreen()),
+                              );
+                            }
+                          },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFF2543F),
                               foregroundColor: Colors.white,
@@ -759,7 +941,7 @@ void _handleCoinCollected() {
   void _returnToMapFromStart() {
     if (!mounted || _returningToMap) return;
     _returningToMap = true;
-    _countdownTimer.cancel();
+    _timer.cancel();
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -889,7 +1071,7 @@ void _handleCoinCollected() {
             Navigator.pop(dialogContext);
             _game!.completeGatePuzzle(passed);
             if (passed) {
-              _countdownTimer.cancel();
+    _timer.cancel();
               // Show success popup
               unawaited(_showGatePuzzleSuccessDialog(effectiveRukunList));
               if (mounted) {
@@ -1281,13 +1463,13 @@ void _handleCoinCollected() {
     await _saveAdventureProgress(
       AdventureQuizResult(
         passed: true,
-        skor: 100,
+        skor: _posSkor,
         nyawa: _nyawa,
-        jumlahBenar: 9,
-        totalQuestions: 9,
-        stars: 3,
+        jumlahBenar: _posTotalBenar,
+        totalQuestions: 18,
+        stars: _posStars,
         completedAll: true,
-        perfect: true,
+        perfect: _posStars == 3,
       ),
     );
     if (!mounted) return;
@@ -1296,13 +1478,13 @@ void _handleCoinCollected() {
     await _showCompletionAndContinue(
       AdventureQuizResult(
         passed: true,
-        skor: 100,
+        skor: _posSkor,
         nyawa: _nyawa,
-        jumlahBenar: 9,
-        totalQuestions: 9,
-        stars: 3,
+        jumlahBenar: _posTotalBenar,
+        totalQuestions: 18,
+        stars: _posStars,
         completedAll: true,
-        perfect: true,
+        perfect: _posStars == 3,
       ),
     );
   }
@@ -1468,9 +1650,10 @@ void _handleCoinCollected() {
                 ? 1
                 : 0;
     final passed = totalBenar >= 6;
+    final skor = (totalBenar * 100 / 18).round();
     final result = AdventureQuizResult(
       passed: passed,
-      skor: (totalBenar * 100 / 18).round(),
+      skor: skor,
       nyawa: lastResult.nyawa,
       jumlahBenar: totalBenar,
       totalQuestions: 18,
@@ -1478,22 +1661,94 @@ void _handleCoinCollected() {
       completedAll: true,
       perfect: totalBenar == 18,
     );
+    _posStars = stars;
+    _posTotalBenar = totalBenar;
+    _posSkor = skor;
     _game!.fsm.beginUstadzQuiz();
     _game!.completeQuiz(result.skor, jumlahBenar: totalBenar);
-    await _saveAdventureProgress(result);
+    // Simpan perolehan bintang/piala (kunci belum diberikan pada tahap ini;
+    // status FSM membuka akses tantangan Susun Urutan Rukun di gerbang).
+    await _storage.saveBestIslandStars(widget.pulauId, stars);
     if (!mounted) return;
     if (!passed) {
-      await _showPosFailedDialog(totalBenar);
+      _isGameOver = true;
+      _isPaused = true;
+      _timer.cancel();
+      _game?.pauseEngine();
+      await _showPosFailedDialog(totalBenar, stars);
       return;
     }
+    _isGameOver = true;
+    _timer.cancel();
     _game!.stopMoving();
     if (!mounted) return;
-    if (result.perfect) await _showPerfectTrophyDialog();
+    if (stars == 3) await _showPerfectTrophyDialog();
     if (!mounted) return;
-    await _showKeyObtainedDialog(result);
+    await _showBintangDiraihDialog(stars);
   }
 
-  Future<void> _showPosFailedDialog(int totalBenar) async {
+  Future<void> _showBintangDiraihDialog(int stars) async {
+    final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Column(
+              key: const ValueKey('adventure-bintang-diraih-dialog'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  '⭐',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 34),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Selamat! Kamu meraih $stars Bintang!',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF5D3A1A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Ayo selesaikan tantangan Susun Urutan Rukun di ujung pulau untuk mendapatkan Kunci Gerbang!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4CAF50),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'MENGERTI',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showPosFailedDialog(int totalBenar, int stars) async {
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
@@ -1516,7 +1771,7 @@ void _handleCoinCollected() {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Skor: $totalBenar/18 Benar',
+                  'Skor: $totalBenar/18. Butuh minimal 6 benar (1 Bintang) untuk membuka tantangan kunci!',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 16,
@@ -1526,7 +1781,7 @@ void _handleCoinCollected() {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Yuk ulangi pulau ini agar lebih paham materinya. Kamu pasti bisa!',
+                  'Yuk coba lagi agar meraih setidaknya 1 Bintang dan membuka tantangan kunci gerbang.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.35),
                 ),
@@ -1564,12 +1819,19 @@ void _handleCoinCollected() {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: ElevatedButton(
-                        key: const ValueKey('pos-failed-exit'),
-                        onPressed: () {
-                          Navigator.of(dialogContext).pop();
-                          _returnToMap();
-                        },
+                    child: ElevatedButton(
+                      key: const ValueKey('pos-failed-exit'),
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                        if (mounted && Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else if (mounted) {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                                builder: (_) => const PetaScreen()),
+                          );
+                        }
+                      },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF9800),
                           foregroundColor: Colors.white,
@@ -1903,6 +2165,8 @@ void _handleCoinCollected() {
   }
 
   Future<void> _showCompletionAndContinue(AdventureQuizResult result) async {
+    _isGameOver = true;
+    _timer.cancel();
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
       context: context,
@@ -1940,6 +2204,16 @@ void _handleCoinCollected() {
                   'Gerbang terbuka! Pulau berikutnya siap dijelajahi.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.35),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '🔑 Kunci Gerbang Didapat!   ⭐ Bintang: ${result.stars}/3',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF5D3A1A),
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -2085,11 +2359,11 @@ _HudButton(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _HudStatCapsule(
-                      key: const ValueKey('adventure-energy'),
+                      key: const ValueKey('adventure-tabungan'),
                       emoji: '⚡',
-                      value: _energy,
-                      valueSuffix: '/5',
-                      label: 'Energi',
+                      value: _tabunganEnergi,
+                      valueSuffix: '',
+                      label: 'Cadangan',
                       accent: Colors.orange[800]!,
                     ),
                     const SizedBox(width: 8),
@@ -2107,7 +2381,7 @@ _HudButton(
                       value: _nyawa,
                       label: 'Nyawa',
                       accent: Colors.red[700]!,
-),
+                    ),
                      const SizedBox(width: 8),
                    ],
                  ),
@@ -2318,7 +2592,7 @@ class _HudStatCapsule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(999),
@@ -2339,7 +2613,7 @@ class _HudStatCapsule extends StatelessWidget {
           style: TextStyle(
             color: accent,
             fontWeight: FontWeight.w900,
-            fontSize: 20,
+            fontSize: 13,
           ),
         ),
       ),

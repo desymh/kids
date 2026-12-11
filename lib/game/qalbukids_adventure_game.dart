@@ -216,6 +216,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   late double _gateAspectRatio;
   late double _guardianAspectRatio;
   late double _playerFeetOffsetBottom;
+  late int energy = 5;
   late AdventurePlayer _player;
   late AdventureGate _gate;
   late AdventureGuardian _guardian;
@@ -507,6 +508,7 @@ class QalbuKidsAdventureGame extends FlameGame {
     world.add(_gate);
     world.add(_guardian);
     world.add(_player);
+    _player.add(_PlayerEnergyBadge());
 
     // Gate treasure chest (near guardian)
     _gateTreasureChest = GateTreasureChestComponent(
@@ -1148,6 +1150,7 @@ class QalbuKidsAdventureGame extends FlameGame {
       patrol.position.y = surfaceY;
     }
   }
+
 
   void _spawnEnergyPickups() {
     for (final x in _layoutPlan().energyXs) {
@@ -2193,6 +2196,52 @@ class _EnergyPickupComponent extends PositionComponent {
         ..style = ui.PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );
+  }
+}
+
+class _PlayerEnergyBadge extends PositionComponent {
+  _PlayerEnergyBadge()
+      : super(
+          anchor: Anchor.bottomCenter,
+          priority: 31,
+        );
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    final parentPlayer = parent as AdventurePlayer?;
+    if (parentPlayer == null) return;
+    position = Vector2(parentPlayer.size.x / 2, 4);
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    super.render(canvas);
+    final game = findGame() as QalbuKidsAdventureGame?;
+    final energy = game?.energy ?? 0;
+    final text = '⚡ $energy';
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: ui.Color(0xFFFFD54F),
+          fontSize: 12,
+          fontWeight: ui.FontWeight.w900,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    );
+    tp.layout();
+    final rect = ui.RRect.fromRectAndRadius(
+      ui.Rect.fromCenter(
+        center: ui.Offset(0, 0),
+        width: tp.width + 12,
+        height: tp.height + 6,
+      ),
+      const ui.Radius.circular(12),
+    );
+    canvas.drawRRect(rect, ui.Paint()..color = const ui.Color(0xA6000000));
+    tp.paint(canvas, ui.Offset(-tp.width / 2, -tp.height / 2));
   }
 }
 

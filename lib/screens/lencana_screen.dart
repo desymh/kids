@@ -167,8 +167,8 @@ class LencanaScreenState extends State<LencanaScreen> {
         const SizedBox(width: 14),
         _HeaderStat(
           key: const ValueKey('lencana-count'),
-          icon: Icons.shield,
-          iconColor: Colors.grey[600]!,
+          icon: Icons.workspace_premium_rounded,
+          iconColor: const Color(0xFFF59E0B),
           value: '$unlockedBadgeCount/${StorageService.activeBadgeCount}',
         ),
       ],
@@ -214,7 +214,7 @@ class LencanaScreenState extends State<LencanaScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              'Koleksi Lencana Santri',
+              'Koleksi Lencana',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 color: Colors.teal[900],
@@ -245,7 +245,7 @@ class LencanaScreenState extends State<LencanaScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Koleksi Lencana Santri',
+          'Koleksi Lencana',
           style:
               TextStyle(fontWeight: FontWeight.w900, color: Colors.teal[900]),
         ),
@@ -269,12 +269,12 @@ class LencanaScreenState extends State<LencanaScreen> {
               fit: BoxFit.cover,
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(top: kToolbarHeight),
-              child: badgeList,
-            ),
-          ),
+           SafeArea(
+             child: Padding(
+               padding: const EdgeInsets.only(top: kToolbarHeight - 16),
+               child: Center(child: badgeList),
+             ),
+           ),
         ],
       ),
     );
@@ -295,20 +295,35 @@ class _HeaderStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: iconColor, size: 20),
-        const SizedBox(width: 5),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF244B43),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: iconColor.withValues(alpha: 0.25), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: iconColor.withValues(alpha: 0.16),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
-        ),
-      ],
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: iconColor, size: 20),
+          const SizedBox(width: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF244B43),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

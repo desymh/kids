@@ -12,6 +12,9 @@ class StorageService {
   static const String keyTotalBintang = 'total_bintang';
   static const String keyLencana = 'lencana';
   static const String keyGuruMode = 'guru_mode';
+  static const String keyTabunganEnergi = 'tabungan_energi';
+  static const String keyMusikLatar = 'musik_latar';
+  static const String keyEfekSuara = 'efek_suara';
   static const String keySubMateriClaimed = 'claimed_submateri_';
   static const String keyWrongQuestions = 'wrong_questions_bab_';
 
@@ -437,6 +440,48 @@ class StorageService {
     return sp.getBool(keyGuruMode) ?? false;
   }
 
+  Future<void> setGuruMode(bool value) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool(keyGuruMode, value);
+  }
+
+  Future<bool> getMusikLatar() async {
+    final sp = await SharedPreferences.getInstance();
+    return sp.getBool(keyMusikLatar) ?? true;
+  }
+
+  Future<void> setMusikLatar(bool value) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool(keyMusikLatar, value);
+  }
+
+  Future<bool> getEfekSuara() async {
+    final sp = await SharedPreferences.getInstance();
+    return sp.getBool(keyEfekSuara) ?? true;
+  }
+
+  Future<void> setEfekSuara(bool value) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool(keyEfekSuara, value);
+  }
+
+  Future<int> getTabunganEnergi() async {
+    final sp = await SharedPreferences.getInstance();
+    final stored = sp.get(keyTabunganEnergi);
+    if (stored is! int) {
+      await sp.setInt(keyTabunganEnergi, 0);
+      return 0;
+    }
+    final value = stored < 0 ? 0 : stored;
+    if (value != stored) await sp.setInt(keyTabunganEnergi, value);
+    return value;
+  }
+
+  Future<void> setTabunganEnergi(int value) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setInt(keyTabunganEnergi, value < 0 ? 0 : value);
+  }
+
   Future<void> bukaSemuaPulauUntukTesting() async {
     final states = await getFsmStates();
     for (final pulau in activeIslandIds) {
@@ -462,8 +507,10 @@ class StorageService {
     states[ProgressionFSM.stageKey(1, 1)] = LevelState.unlocked;
     await saveFsmStates(states);
     await setTotalPoin(0);
+    await setKoin(StorageService.defaultKoin);
     await setNyawa(defaultNyawa);
     await setTotalBintang(0);
+    await setTabunganEnergi(0);
   }
 
   Future<List<String>> getWrongQuestionIds(int bab) async {
