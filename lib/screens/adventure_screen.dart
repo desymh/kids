@@ -689,7 +689,6 @@ void _handleCoinCollected() {
     if (gateState != GateState.hasKey && gateState != GateState.gatePuzzle) return;
 
     _gatePuzzleDialogOpen = true;
-    _isPaused = true;
     _game?.pauseEngine();
     try {
       final rukunList = BankSoal.urutanRukun(widget.pulauId);
@@ -1153,7 +1152,6 @@ void _handleCoinCollected() {
   }) async {
     if (_showingQuiz || _returningToMap || _timerExpired) return;
     _showingQuiz = true;
-    _isPaused = true;
     try {
       final nyawa = await _storage.getNyawa();
       if (!mounted) return;

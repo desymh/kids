@@ -570,15 +570,19 @@ class QalbuKidsAdventureGame extends FlameGame {
     if (_loaded) _player.setMovementState(fsm.playerState);
   }
 
+  bool get isPaused => _paused;
+
   @override
   void pauseEngine() {
     _paused = true;
+    super.pauseEngine();
     stopMoving();
   }
 
   @override
   void resumeEngine() {
     _paused = false;
+    super.resumeEngine();
   }
 
   void jump() {
@@ -1133,7 +1137,6 @@ class QalbuKidsAdventureGame extends FlameGame {
         startX: x,
         groundY: surfaceY,
         playerX: () => _player.position.x,
-        isFrozen: () => _paused || !fsm.canMove,
       );
       _movingPatrolObstacles.add(patrol);
       world.add(patrol);
@@ -1811,7 +1814,6 @@ class _PosCheckpointComponent extends PositionComponent {
 class _MovingPatrolObstacleComponent extends PositionComponent {
   final double startX;
   final double Function() _playerX;
-  final bool Function() _isFrozen;
   double _clock = 0;
   bool facingRight = false;
 
@@ -1819,9 +1821,7 @@ class _MovingPatrolObstacleComponent extends PositionComponent {
     required this.startX,
     required double groundY,
     required double Function() playerX,
-    required bool Function() isFrozen,
   })  : _playerX = playerX,
-        _isFrozen = isFrozen,
         super(
           position: Vector2(startX, groundY),
           anchor: Anchor.bottomCenter,
@@ -1839,7 +1839,11 @@ class _MovingPatrolObstacleComponent extends PositionComponent {
   @override
   void update(double dt) {
     super.update(dt);
-    if (_isFrozen()) return;
+    final game = findGame();
+    if (game is QalbuKidsAdventureGame &&
+        (game.isPaused || !game.fsm.canMove)) {
+      return;
+    }
     _clock += dt;
     final playerX = _playerX();
     if (position.x < playerX - 500) {

@@ -14,8 +14,10 @@ class AdventurePauseOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SizedBox(
+    return Material(
+      type: MaterialType.transparency,
+      child: Center(
+        child: SizedBox(
         width: 240,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -23,6 +25,7 @@ class AdventurePauseOverlay extends StatelessWidget {
             AdventureJuicyButton(
               key: const ValueKey('pause-resume'),
               label: 'LANJUTKAN',
+              floatPhase: 0.0,
               onPressed: onResume,
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
@@ -38,6 +41,7 @@ class AdventurePauseOverlay extends StatelessWidget {
             AdventureJuicyButton(
               key: const ValueKey('pause-restart'),
               label: 'MULAI ULANG',
+              floatPhase: 0.33,
               onPressed: onRestart,
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
@@ -53,6 +57,7 @@ class AdventurePauseOverlay extends StatelessWidget {
             AdventureJuicyButton(
               key: const ValueKey('pause-exit'),
               label: 'KELUAR',
+              floatPhase: 0.66,
               onPressed: onExit,
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
@@ -67,6 +72,7 @@ class AdventurePauseOverlay extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -76,6 +82,7 @@ class AdventureJuicyButton extends StatefulWidget {
   final VoidCallback onPressed;
   final Gradient gradient;
   final Color edgeColor;
+  final double floatPhase;
 
   const AdventureJuicyButton({
     super.key,
@@ -83,6 +90,7 @@ class AdventureJuicyButton extends StatefulWidget {
     required this.onPressed,
     required this.gradient,
     required this.edgeColor,
+    this.floatPhase = 0,
   });
 
   @override
@@ -90,8 +98,10 @@ class AdventureJuicyButton extends StatefulWidget {
 }
 
 class _AdventureJuicyButtonState extends State<AdventureJuicyButton>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _pressController;
+  late final AnimationController _floatController;
+  late final Animation<double> _floatAnimation;
   bool _isPressed = false;
 
   @override
@@ -101,11 +111,23 @@ class _AdventureJuicyButtonState extends State<AdventureJuicyButton>
       vsync: this,
       duration: const Duration(milliseconds: 80),
     );
+    _floatController = AnimationController(
+      vsync: this,
+      duration: Duration(
+        milliseconds: 1700 + (widget.floatPhase * 700).round(),
+      ),
+    );
+    _floatAnimation = Tween<double>(begin: -7, end: 7).animate(
+      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
+    );
+    _floatController.value = widget.floatPhase.clamp(0.0, 1.0);
+    _floatController.repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _pressController.dispose();
+    _floatController.dispose();
     super.dispose();
   }
 
@@ -129,18 +151,20 @@ class _AdventureJuicyButtonState extends State<AdventureJuicyButton>
       },
       onTapCancel: () => _setPressed(false),
       child: AnimatedBuilder(
-        animation: _pressController,
+        animation: Listenable.merge([_pressController, _floatController]),
         builder: (context, child) {
           final pressOffsetY = _pressController.value * 4;
+          final floatOffsetY = _floatAnimation.value;
+          final breathingScale = 0.97 + _floatController.value * 0.06;
           return Transform.translate(
-            offset: Offset(0, pressOffsetY),
+            offset: Offset(0, floatOffsetY + pressOffsetY),
             child: Transform.scale(
-              scale: 1 - _pressController.value * 0.05,
+              scale: breathingScale * (1 - _pressController.value * 0.05),
               child: Container(
                 width: double.infinity,
                 height: 58,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(50),
                   gradient: widget.gradient,
                   border: Border.all(
                     color: widget.edgeColor,
@@ -161,14 +185,14 @@ class _AdventureJuicyButtonState extends State<AdventureJuicyButton>
                     if (!_isPressed)
                       Positioned.fill(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(17),
+                          borderRadius: BorderRadius.circular(50),
                           child: Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.center,
                                 colors: [
-                                  Colors.white.withValues(alpha: 0.25),
+                                  Colors.white.withValues(alpha: 0.35),
                                   Colors.transparent,
                                 ],
                               ),
@@ -176,6 +200,38 @@ class _AdventureJuicyButtonState extends State<AdventureJuicyButton>
                           ),
                         ),
                       ),
+                    // Curved glossy shine in the upper-left corner
+                    Positioned(
+                      top: 5,
+                      left: 22,
+                      width: 64,
+                      height: 20,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(50),
+                          gradient: RadialGradient(
+                            center: Alignment.topLeft,
+                            radius: 1.4,
+                            colors: [
+                              Colors.white.withValues(alpha: 0.55),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Thin white rim light
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(50),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -185,6 +241,7 @@ class _AdventureJuicyButtonState extends State<AdventureJuicyButton>
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
+                          decoration: TextDecoration.none,
                           letterSpacing: 1,
                           shadows: [
                             Shadow(

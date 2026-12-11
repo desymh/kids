@@ -18,9 +18,11 @@ class AdventureStartBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Colors.black54,
-      child: Center(
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        color: Colors.black54,
+        child: Center(
         child: SizedBox(
           width: 240,
           child: Column(
@@ -29,6 +31,7 @@ class AdventureStartBanner extends StatelessWidget {
               AdventureJuicyButton(
                 key: const ValueKey('start-start'),
                 label: 'MULAI',
+                floatPhase: 0.15,
                 onPressed: onStart,
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
@@ -44,6 +47,7 @@ class AdventureStartBanner extends StatelessWidget {
               AdventureJuicyButton(
                 key: const ValueKey('start-exit'),
                 label: 'KELUAR',
+                floatPhase: 0.55,
                 onPressed: onBack,
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
@@ -58,6 +62,7 @@ class AdventureStartBanner extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
