@@ -24,7 +24,7 @@ class QalbuKidsAdventureGame extends FlameGame {
   static const double guardianHeightRatio = 0.44;
   static const double gateHeightRatio = 0.64;
   static const double playerStartX = 130;
-  static const double gateX = worldWidth - 240;
+  static const double gateX = worldWidth - 220;
   static const double gateGroundOffset = 4;
   static const double actorGroundOffset = 0;
   static const double guardianCollisionDistance = 60;
@@ -608,6 +608,20 @@ class QalbuKidsAdventureGame extends FlameGame {
     _player.setMovementState(fsm.playerState);
   }
 
+  void claimGateKey() {
+    if (fsm.claimGateKey()) {
+      _player.setMovementState(fsm.playerState);
+    }
+  }
+
+  void openGateIfKeyTouched() {
+    if (fsm.openGate()) {
+      _gate.sprite = _openGateSprite;
+      _landPlayer();
+      onGateOpened?.call();
+    }
+  }
+
   void _pushPlayerBackFromGate() {
     stopMoving();
     // Push player back by ~150 pixels from gate position
@@ -767,6 +781,11 @@ class QalbuKidsAdventureGame extends FlameGame {
         !_wasTouchingGate) {
       _wasTouchingGate = true;
       onGateLocked?.call();
+    } else if (fsm.gateState == GateState.hasKey &&
+        touchesGate &&
+        !_wasTouchingGate) {
+      _wasTouchingGate = true;
+      openGateIfKeyTouched();
     }
 
     if (fsm.gateState == GateState.unlocked) {

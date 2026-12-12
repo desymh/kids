@@ -73,7 +73,7 @@ class AdventureFSM {
   bool finishGatePuzzle({required bool passed}) {
     if (_gateState != GateState.gatePuzzle) return false;
     if (passed) {
-      _gateState = GateState.unlocked;
+      _gateState = GateState.hasKey;
     } else {
       // Puzzle failed - reset attempts for next try, keep key
       _gateAttemptsLeft = 3;
@@ -81,6 +81,20 @@ class AdventureFSM {
     }
     _playerState = PlayerState.idle;
     return _gateState == GateState.unlocked;
+  }
+
+  bool claimGateKey() {
+    if (_gateState != GateState.gatePuzzle) return false;
+    _gateState = GateState.hasKey;
+    _playerState = PlayerState.idle;
+    return true;
+  }
+
+  bool openGate() {
+    if (_gateState != GateState.hasKey) return false;
+    _gateState = GateState.unlocked;
+    _playerState = PlayerState.idle;
+    return true;
   }
 
   void cancelGatePuzzle() {

@@ -182,6 +182,7 @@ class _AdventureScreenState extends State<AdventureScreen> {
         selectedAvatar: _avatar,
         onGateTriggered: _handleGateTriggered,
         onGateLocked: _showGateLockedMessage,
+        onGateOpened: _handleGateOpened,
         onTreasureChestTriggered: _handleTreasureChestTriggered,
         onObstacleHit: _handleObstacleHit,
         onEnergyCollected: _handleEnergyCollected,
@@ -1042,18 +1043,14 @@ void _handleCoinCollected() {
         builder: (dialogContext) => _GatePuzzleDialog(
           pulauId: widget.pulauId,
           rukunSteps: effectiveRukunList,
-          onCompleted: (passed) {
+      onCompleted: (passed) {
             Navigator.pop(dialogContext);
-            _game!.completeGatePuzzle(passed);
             if (passed) {
-    _timer.cancel();
-              // Show success popup
-              unawaited(_showGatePuzzleSuccessDialog(effectiveRukunList));
-              if (mounted) {
-                _handleGateOpened();
-              }
+              // Gerbang belum unlocked (baru hasKey): timer tidak dibatalkan
+              // di sini; berhenti saat gerbang terbuka atau waktu habis.
+              _game!.claimGateKey();
+              unawaited(_showKeyIconPopup());
             } else {
-              // Show failure popup
               unawaited(_showGatePuzzleFailedDialog(effectiveRukunList));
             }
           },
@@ -1067,6 +1064,58 @@ void _handleCoinCollected() {
     }
   }
 
+  Future<void> _showKeyIconPopup() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxWidth: 360, maxHeight: MediaQuery.of(context).size.height * 0.85),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.vpn_key_rounded,
+                color: Color(0xFFFFD700),
+                size: 128,
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Kunci Tersedia!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF5D3A1A),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4CAF50),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 50),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'AMBIL',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ignore: unused_element
   Future<void> _showGatePuzzleSuccessDialog(List<String> rukunSteps) async {
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
     await showDialog<void>(
@@ -1653,74 +1702,89 @@ void _handleCoinCollected() {
       await _showPosFailedDialog(totalBenar, stars);
       return;
     }
-    _isGameOver = true;
-    _timer.cancel();
+    // Lulus Pos ke-6: jam waktu tetap berjalan menuju Peti Harta Karun.
+    // Pengakhiran permainan hanya untuk gagal (< 6), waktu habis,
+    // atau gerbang akhir sudah terbuka (unlocked).
+    _isGameOver = false;
+    _isPaused = false;
     _game!.stopMoving();
     if (!mounted) return;
+    _game?.pauseEngine();
     if (stars == 3) await _showPerfectTrophyDialog();
     if (!mounted) return;
     await _showBintangDiraihDialog(stars);
+    if (!mounted || _timerExpired || _returningToMap) return;
+    _isGameOver = false;
+    _isPaused = false;
+    _game?.resumeEngine();
   }
 
   Future<void> _showBintangDiraihDialog(int stars) async {
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.85;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: ConstrainedBox(
-          constraints:
-              BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            child: Column(
-              key: const ValueKey('adventure-bintang-diraih-dialog'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  '⭐',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 34),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Selamat! Kamu meraih $stars Bintang!',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF5D3A1A),
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: ConstrainedBox(
+            constraints:
+                BoxConstraints(maxWidth: 360, maxHeight: maxDialogHeight),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: Column(
+                key: const ValueKey('adventure-bintang-diraih-dialog'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '⭐',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 34),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Selamat! Raih $stars Bintang! Ayo buka Peti Harta Karun di depan!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, height: 1.35),
-                ),
-                const SizedBox(height: 14),
-                ElevatedButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4CAF50),
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Selamat! Kamu meraih $stars Bintang!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF5D3A1A),
                     ),
                   ),
-                  child: const Text(
-                    'MENGERTI',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Selamat! Raih $stars Bintang! Ayo buka Peti Harta Karun di depan!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, height: 1.35),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4CAF50),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'MENGERTI',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    } finally {
+      if (mounted) {
+        _game?.resumeEngine();
+        _game?.relocateCrabsNearPlayer();
+      }
+    }
   }
 
   Future<void> _showPosFailedDialog(int totalBenar, int stars) async {
