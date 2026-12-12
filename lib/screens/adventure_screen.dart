@@ -47,6 +47,15 @@ List<List<Map<String, dynamic>>> partitionTreasureChestQuestions(
   return FisherYatesShuffler.shuffle(groups, random: activeRandom);
 }
 
+/// Bintang evaluasi 6 Pos (18 soal): kelipatan 3 benar per bintang.
+/// 0-5 benar = 0 bintang, 6-11 = 1, 12-17 = 2, 18 = 3 (piala sempurna).
+int posStarsForTotalBenar(int totalBenar) {
+  if (totalBenar >= 18) return 3;
+  if (totalBenar >= 12) return 2;
+  if (totalBenar >= 6) return 1;
+  return 0;
+}
+
 Future<void> unlockAdventureIslandProgress({
   required StorageService storage,
   required int pulauId,
@@ -1666,13 +1675,7 @@ void _handleCoinCollected() {
     for (final count in _posCorrectCounts) {
       totalBenar += count;
     }
-    final stars = totalBenar >= 18
-        ? 3
-        : totalBenar >= 12
-            ? 2
-            : totalBenar >= 6
-                ? 1
-                : 0;
+    final stars = posStarsForTotalBenar(totalBenar);
     final passed = totalBenar >= 6;
     final skor = (totalBenar * 100 / 18).round();
     final result = AdventureQuizResult(
